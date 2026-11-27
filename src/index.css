@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+/* Màu cùng primary với GoatSports + vàng kim của logo (design/logo/README.md) */
+@theme {
+  --color-primary: #007a55;
+  --color-primary-hover: #005f43;
+  --color-primary-strong: #004d38;
+  --color-primary-light: #e8f7f1;
+  --color-gold: #c9a227;
+  --color-gold-light: #fbf4dc;
+  --font-sans: "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-slate-50 text-slate-800 antialiased;
+}
+
+:focus-visible {
+  @apply outline-2 outline-offset-2 outline-primary;
+}

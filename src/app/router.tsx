@@ -1,0 +1,22 @@
+import { createBrowserRouter } from 'react-router-dom';
+import { AppLayout } from '@/presentation/layout/AppLayout';
+import { HomePage } from '@/presentation/pages/HomePage';
+import { JobFamilyPage } from '@/presentation/pages/JobFamilyPage';
+import { OccupationPage } from '@/presentation/pages/OccupationPage';
+import { SkillsPage } from '@/presentation/pages/SkillsPage';
+import { SkillPage } from '@/presentation/pages/SkillPage';
+import { NotFoundPage } from '@/presentation/pages/NotFoundPage';
+
+export const router = createBrowserRouter([
+  {
+    element: <AppLayout />,
+    children: [
+      { path: '/', element: <HomePage /> },
+      { path: '/job-families/:code', element: <JobFamilyPage /> },
+      { path: '/occupations/:code', element: <OccupationPage /> },
+      { path: '/skills', element: <SkillsPage /> },
+      { path: '/skills/:code', element: <SkillPage /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+]);
