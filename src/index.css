@@ -1,24 +1,50 @@
 @import "tailwindcss";
+/* Hệ thống thiết kế theo GoatSports (GOAT-DESIGN.md). Bốn file này giống hệt ở goatcompass-auth. */
+@import "./styles/goat-theme.css";
+@import "./styles/goat-motion.css";
+@import "./styles/goat-fx.css";
+@import "./styles/goat-ui.css";
 
-/* Màu cùng primary với GoatSports + vàng kim của logo (design/logo/README.md) */
-@theme {
-  --color-primary: #007a55;
-  --color-primary-hover: #005f43;
-  --color-primary-strong: #004d38;
-  --color-primary-light: #e8f7f1;
-  --color-gold: #c9a227;
-  --color-gold-light: #fbf4dc;
-  --font-sans: "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-}
+/* Tailwind đọc thẳng token (inline) nên utility như bg-surface, text-ink tự đổi theo theme sáng/tối. */
+@theme inline {
+  --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
-html {
-  scroll-behavior: smooth;
-}
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-strong: var(--surface-strong);
+  --color-surface-raised: var(--surface-raised);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-body: var(--body);
+  --color-muted: var(--muted);
+  --color-hairline: var(--hairline);
+  --color-border-strong: var(--border-strong);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-strong: var(--primary-strong);
+  --color-primary-light: var(--primary-light);
+  --color-primary-fill: var(--primary-fill);
+  --color-primary-fill-hover: var(--primary-fill-hover);
+  --color-focus-ring: var(--focus-ring);
+  --color-sports-navy: var(--sports-navy);
+  --color-accent-bright: var(--accent-bright);
+  --color-gold: var(--gold);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
 
-body {
-  @apply bg-slate-50 text-slate-800 antialiased;
-}
+  --radius-badge: 6px;
+  --radius-control: 12px;
+  --radius-card: 16px;
+  --radius-dialog: 24px;
 
-:focus-visible {
-  @apply outline-2 outline-offset-2 outline-primary;
+  --shadow-goat-sm: var(--shadow-sm);
+  --shadow-goat-md: var(--shadow-md);
+  --shadow-goat-lg: var(--shadow-lg);
 }

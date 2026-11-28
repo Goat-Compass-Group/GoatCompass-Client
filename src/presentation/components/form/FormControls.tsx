@@ -1,126 +1,152 @@
-import { CircleAlert, CircleCheck, Eye, EyeOff, Info, LoaderCircle } from 'lucide-react';
+import { CircleAlert, CircleCheck, Eye, EyeOff, Info, Lock } from 'lucide-react';
 import { useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 
-const inputClass = (invalid: boolean) =>
-  `block w-full rounded-lg border bg-white px-3 py-2.5 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
-    invalid ? 'border-red-400 focus:border-red-500 focus:ring-red-200' : 'border-slate-300 focus:border-primary focus:ring-primary/30'
-  }`;
+/*
+ * Ô nhập theo GOAT-DESIGN.md §6 "Inputs & Forms". Giống hệt ở client và auth.
+ * Nhãn ở trên (13/800, in hoa); lỗi nằm cùng hàng nhãn, canh phải. Focus KHÔNG đổi viền: con trỏ và icon
+ * bên trái chuyển màu primary. `size="lg"` (52px) dùng ở trang đăng nhập/đăng ký.
+ */
 
-interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> {
+type Size = 'md' | 'lg';
+
+interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'size'> {
   label: string;
   error?: string | null;
   hint?: ReactNode;
+  icon?: ReactNode;
+  size?: Size;
 }
 
-export function TextField({ label, error, hint, ...input }: FieldProps) {
-  const id = useId();
+function FieldShell({ id, label, error, hint, children }: { id: string; label: string; error?: string | null; hint?: ReactNode; children: ReactNode }) {
   return (
-    <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-slate-700">
-        {label}
-      </label>
-      <input
-        id={id}
-        aria-invalid={!!error}
-        aria-describedby={error || hint ? `${id}-desc` : undefined}
-        className={inputClass(!!error)}
-        {...input}
-      />
-      <FieldDescription id={`${id}-desc`} error={error} hint={hint} />
+    <div className="field">
+      <div className="field__head">
+        <label htmlFor={id} className="t-label">
+          {label}
+        </label>
+        {error && (
+          <span id={`${id}-error`} role="alert" className="field__error">
+            {error}
+          </span>
+        )}
+      </div>
+      {children}
+      {hint && !error && (
+        <div id={`${id}-hint`} className="field__hint">
+          {hint}
+        </div>
+      )}
     </div>
   );
 }
 
-export function PasswordField({ label, error, hint, ...input }: FieldProps) {
+function describedBy(id: string, error?: string | null, hint?: ReactNode) {
+  return error ? `${id}-error` : hint ? `${id}-hint` : undefined;
+}
+
+export function TextField({ label, error, hint, icon, size = 'md', className = '', ...input }: FieldProps) {
+  const id = useId();
+  return (
+    <FieldShell id={id} label={label} error={error} hint={hint}>
+      <div className={`input-wrap ${icon ? 'input-wrap--icon' : ''}`}>
+        {icon && <span className="input-wrap__icon [&>svg]:h-5 [&>svg]:w-5">{icon}</span>}
+        <input
+          id={id}
+          aria-invalid={!!error}
+          aria-describedby={describedBy(id, error, hint)}
+          className={`input ${size === 'lg' ? 'input-lg' : ''} ${className}`}
+          {...input}
+        />
+      </div>
+    </FieldShell>
+  );
+}
+
+export function PasswordField({ label, error, hint, size = 'md', className = '', ...input }: Omit<FieldProps, 'icon'>) {
   const id = useId();
   const [visible, setVisible] = useState(false);
   return (
-    <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-slate-700">
-        {label}
-      </label>
-      <div className="relative">
+    <FieldShell id={id} label={label} error={error} hint={hint}>
+      <div className="input-wrap input-wrap--icon input-wrap--action">
+        <Lock className="input-wrap__icon" aria-hidden="true" />
         <input
           id={id}
           type={visible ? 'text' : 'password'}
           aria-invalid={!!error}
-          aria-describedby={error || hint ? `${id}-desc` : undefined}
-          className={`${inputClass(!!error)} pr-11`}
+          aria-describedby={describedBy(id, error, hint)}
+          className={`input ${size === 'lg' ? 'input-lg' : ''} ${className}`}
           {...input}
         />
         <button
           type="button"
+          className="input-wrap__action"
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
           aria-pressed={visible}
-          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-slate-500 hover:text-slate-800"
         >
-          {visible ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+          {visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
         </button>
       </div>
-      <FieldDescription id={`${id}-desc`} error={error} hint={hint} />
-    </div>
+    </FieldShell>
   );
 }
 
-function FieldDescription({ id, error, hint }: { id: string; error?: string | null; hint?: ReactNode }) {
-  if (error) {
-    return (
-      <p id={id} className="mt-1.5 text-sm text-red-600">
-        {error}
-      </p>
-    );
-  }
-  return hint ? (
-    <div id={id} className="mt-1.5 text-sm text-slate-500">
-      {hint}
-    </div>
-  ) : null;
-}
-
-/** Danh sách điều kiện mật khẩu, tick xanh khi đạt. */
-export function PasswordChecklist({ password, rules }: { password: string; rules: ReadonlyArray<{ label: string; test: (p: string) => boolean }> }) {
+/** Độ mạnh mật khẩu 4 nấc (như password-strength của GoatSports): độ dài, hoa + thường, số, ký tự đặc biệt. */
+export function PasswordStrength({ password }: { password: string }) {
+  const checks = [
+    password.length >= 8,
+    /[a-z]/.test(password) && /[A-Z]/.test(password),
+    /\d/.test(password),
+    /[^A-Za-z0-9]/.test(password),
+  ];
+  const score = checks.filter(Boolean).length;
   return (
-    <ul className="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-2" aria-label="Yêu cầu mật khẩu">
-      {rules.map((rule) => {
-        const ok = rule.test(password);
-        return (
-          <li key={rule.label} className={`flex items-center gap-1.5 text-xs ${ok ? 'text-primary' : 'text-slate-500'}`}>
-            {ok ? <CircleCheck className="h-3.5 w-3.5" aria-hidden="true" /> : <span className="h-3.5 w-3.5 rounded-full border border-slate-300" aria-hidden="true" />}
-            {rule.label}
-            <span className="sr-only">{ok ? '(đã đạt)' : '(chưa đạt)'}</span>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="grid gap-2 rounded-[12px] bg-surface-subtle px-4 py-3" aria-live="polite">
+      <div className="flex justify-between text-[12px] font-extrabold uppercase tracking-[.05em] text-body">
+        <span>Độ mạnh mật khẩu</span>
+        <span className="tabular-nums">{score}/4</span>
+      </div>
+      <div className="grid h-1.5 grid-cols-4 gap-1.5" aria-hidden="true">
+        {[1, 2, 3, 4].map((segment) => (
+          <span
+            key={segment}
+            className={`rounded-full transition-colors duration-200 ${score >= segment ? 'bg-primary-fill' : 'bg-surface-strong'}`}
+          />
+        ))}
+      </div>
+      <p className="m-0 text-[13px] text-body">Tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.</p>
+    </div>
   );
 }
 
-const alertStyles = {
-  error: { box: 'border-red-200 bg-red-50 text-red-800', icon: CircleAlert },
-  success: { box: 'border-primary/30 bg-primary-light text-primary-strong', icon: CircleCheck },
-  info: { box: 'border-sky-200 bg-sky-50 text-sky-800', icon: Info },
+const alertTones = {
+  error: { box: 'bg-danger-soft text-danger', icon: CircleAlert },
+  success: { box: 'bg-success-soft text-success', icon: CircleCheck },
+  info: { box: 'bg-info-soft text-info', icon: Info },
 } as const;
 
-export function FormAlert({ tone, children }: { tone: keyof typeof alertStyles; children: ReactNode }) {
-  const { box, icon: Icon } = alertStyles[tone];
+/** Thông báo trong form: cặp màu trạng thái, luôn có icon và chữ. */
+export function FormAlert({ tone, children }: { tone: keyof typeof alertTones; children: ReactNode }) {
+  const { box, icon: Icon } = alertTones[tone];
   return (
-    <div role={tone === 'error' ? 'alert' : 'status'} className={`flex gap-2 rounded-lg border px-3 py-2.5 text-sm ${box}`}>
-      <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-      <div>{children}</div>
+    <div role={tone === 'error' ? 'alert' : 'status'} className={`flex gap-2.5 rounded-[12px] px-4 py-3 text-[14px] font-semibold ${box}`}>
+      <Icon className="mt-0.5 h-[18px] w-[18px] flex-none" aria-hidden="true" />
+      <div className="min-w-0">{children}</div>
     </div>
   );
 }
 
-export function SubmitButton({ loading, children }: { loading: boolean; children: ReactNode }) {
+/** Nút gửi: giữ nguyên bề rộng khi đang gửi, hiện vòng xoay và chặn gửi lại. `size="lg"` = 52px, in hoa, full width. */
+export function SubmitButton({ loading, children, loadingLabel, size = 'md' }: {
+  loading: boolean;
+  children: ReactNode;
+  loadingLabel?: string;
+  size?: Size;
+}) {
   return (
-    <button
-      type="submit"
-      disabled={loading}
-      className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-70"
-    >
-      {loading && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
-      {children}
+    <button type="submit" disabled={loading} aria-busy={loading} className={`btn btn-primary ${size === 'lg' ? 'btn-lg' : ''}`}>
+      {loading && <span className="spinner" aria-hidden="true" />}
+      {loading && loadingLabel ? loadingLabel : children}
     </button>
   );
 }

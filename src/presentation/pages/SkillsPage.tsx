@@ -1,8 +1,10 @@
-import { useSearchParams, Link } from 'react-router-dom';
+import { ArrowRight, SearchX } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { SKILL_KINDS, useSkillSearch, type SkillKind } from '@/application/taxonomy';
 import { Badge } from '@/presentation/components/Badge';
-import { ErrorState, Loading } from '@/presentation/components/PageState';
+import { PageHeader } from '@/presentation/components/PageHeader';
+import { CardsSkeleton, EmptyState, ErrorState } from '@/presentation/components/PageState';
 import { SearchBox } from '@/presentation/components/SearchBox';
 import { AcquisitionBadge, KindBadge } from '@/presentation/components/SkillBadges';
 import { SKILL_KIND_LABEL } from '@/presentation/labels';
@@ -29,6 +31,7 @@ export function SkillsPage() {
     if (debounced) next.set('q', debounced);
     else next.delete('q');
     setParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debounced]);
 
   const setKind = (value: SkillKind | null) => {
@@ -39,75 +42,83 @@ export function SkillsPage() {
   };
 
   const visible = useMemo(() => (skills.data ?? []).filter((s) => !kind || s.kind === kind), [skills.data, kind]);
+  const filtered = !!debounced || !!kind;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="text-3xl font-bold text-slate-900">Kỹ năng</h1>
-      <p className="mt-2 max-w-3xl text-slate-600">
-        Kỹ năng dùng chung mọi lĩnh vực. Tìm bằng tên hoặc cách gọi thường gặp trong JD, có dấu hay không dấu đều được.
-      </p>
+    <div className="page-container page-block">
+      <PageHeader
+        crumbs={[{ label: 'Trang chủ', to: '/' }, { label: 'Kỹ năng' }]}
+        title="Kỹ năng"
+        description="Từ điển kỹ năng dùng chung mọi lĩnh vực. Tìm bằng tên hoặc cách gọi thường gặp trong JD, có dấu hay không dấu đều được."
+      />
 
-      <div className="mt-6 max-w-xl">
-        <SearchBox initialValue={query} placeholder="Ví dụ: quang cao facebook, GA4, kế toán thuế…" onChange={setQuery} />
-      </div>
-
-      <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Lọc theo loại kỹ năng">
-        <FilterChip active={!kind} onClick={() => setKind(null)}>
-          Tất cả
-        </FilterChip>
-        {SKILL_KINDS.map((k) => (
-          <FilterChip key={k} active={kind === k} onClick={() => setKind(k)}>
-            {SKILL_KIND_LABEL[k]}
-          </FilterChip>
-        ))}
-      </div>
-
-      {skills.isPending && <Loading />}
-      {skills.isError && <ErrorState error={skills.error} onRetry={() => skills.refetch()} />}
-      {skills.data && (
-        <>
-          <p className="mt-6 text-sm text-slate-500" aria-live="polite">
-            {visible.length} kỹ năng
-          </p>
-          {visible.length === 0 ? (
-            <p className="py-16 text-center text-slate-500">Không có kỹ năng nào khớp. Thử từ khoá khác hoặc bỏ bộ lọc.</p>
-          ) : (
-            <ul className={`mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 ${skills.isPlaceholderData ? 'opacity-60' : ''}`}>
-              {visible.map((s) => (
-                <li key={s.code}>
-                  <Link
-                    to={`/skills/${s.code}`}
-                    className="group flex h-full flex-col rounded-xl border border-slate-200 bg-white p-4 transition hover:border-primary/40 hover:shadow-sm"
-                  >
-                    <span className="font-medium text-slate-900 group-hover:text-primary">{s.nameVi}</span>
-                    <span className="text-xs text-slate-500">{s.nameEn}</span>
-                    <span className="mt-3 flex flex-wrap gap-1.5">
-                      <KindBadge kind={s.kind} />
-                      <AcquisitionBadge acquisition={s.acquisition} weeks={s.weeksToWorking} />
-                      {s.deprecated && <Badge tone="warning">Đã ngừng dùng</Badge>}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+      {/* Thanh lọc trên nền trắng bo 16: tìm kiếm + chip loại kỹ năng + số kết quả. */}
+      <div className="card mb-6 grid gap-4 p-4 sm:p-5">
+        <div className="max-w-2xl">
+          <SearchBox initialValue={query} placeholder="Ví dụ: quang cao facebook, GA4, kế toán thuế…" onChange={setQuery} />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="chip-row min-w-0 flex-1" role="group" aria-label="Lọc theo loại kỹ năng">
+            <button type="button" className="chip" aria-pressed={!kind} onClick={() => setKind(null)}>
+              Tất cả
+            </button>
+            {SKILL_KINDS.map((k) => (
+              <button key={k} type="button" className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>
+                {SKILL_KIND_LABEL[k]}
+              </button>
+            ))}
+          </div>
+          {skills.data && (
+            <p className="m-0 text-[14px] font-bold text-body" aria-live="polite">
+              <span className="t-numeric text-ink">{visible.length}</span> kỹ năng
+            </p>
           )}
-        </>
+        </div>
+      </div>
+
+      {skills.isPending ? (
+        <CardsSkeleton count={8} label="Đang tải kỹ năng" />
+      ) : skills.isError ? (
+        <ErrorState error={skills.error} onRetry={() => skills.refetch()} compact />
+      ) : visible.length === 0 ? (
+        <EmptyState
+          title={filtered ? 'Không có kỹ năng nào khớp' : 'Chưa có kỹ năng nào'}
+          icon={<SearchX aria-hidden="true" />}
+          action={
+            filtered ? (
+              <button type="button" className="btn btn-secondary" onClick={() => { setQuery(''); setKind(null); }}>
+                Xoá bộ lọc
+              </button>
+            ) : undefined
+          }
+        >
+          {filtered ? 'Thử từ khoá khác hoặc bỏ bộ lọc loại kỹ năng.' : 'Kỹ năng sẽ hiện ở đây khi dữ liệu được công bố.'}
+        </EmptyState>
+      ) : (
+        <ul
+          aria-busy={skills.isPlaceholderData}
+          className={`goat-stagger m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,280px),1fr))] gap-4 p-0 transition-opacity duration-200 ${
+            skills.isPlaceholderData ? 'pointer-events-none opacity-55' : ''
+          }`}
+        >
+          {visible.map((s) => (
+            <li key={s.code}>
+              <Link to={`/skills/${s.code}`} className="card card-pad card-interactive group flex h-full flex-col gap-1">
+                <span className="t-heading-sm truncate text-ink group-hover:text-primary">{s.nameVi}</span>
+                <span className="t-caption truncate text-body">{s.nameEn}</span>
+                <span className="mt-3 flex flex-wrap gap-1.5">
+                  <KindBadge kind={s.kind} />
+                  <AcquisitionBadge acquisition={s.acquisition} weeks={s.weeksToWorking} />
+                  {s.deprecated && <Badge tone="warning">Đã ngừng dùng</Badge>}
+                </span>
+                <span className="mt-auto flex items-center justify-end pt-3 text-primary">
+                  <ArrowRight className="h-[18px] w-[18px] transition-[translate] duration-200 group-hover:translate-x-1" aria-hidden="true" />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
-  );
-}
-
-function FilterChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: string }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={`rounded-full px-3 py-1.5 text-sm font-medium transition ${
-        active ? 'bg-primary text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100'
-      }`}
-    >
-      {children}
-    </button>
   );
 }

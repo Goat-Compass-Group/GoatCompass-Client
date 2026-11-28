@@ -10,11 +10,11 @@ export function KindBadge({ kind }: { kind: SkillKind }) {
 /** Học nhanh (vừa lộ trình 4 tuần) hay cần thời gian dài. */
 export function AcquisitionBadge({ acquisition, weeks }: { acquisition: Acquisition; weeks: number | null }) {
   return acquisition === 'QUICK' ? (
-    <Badge tone="primary" icon={<Zap className="h-3 w-3" />}>
+    <Badge tone="primary" icon={<Zap aria-hidden="true" />}>
       {acquisitionLabel(acquisition, weeks)}
     </Badge>
   ) : (
-    <Badge tone="gold" icon={<Hourglass className="h-3 w-3" />}>
+    <Badge tone="warning" icon={<Hourglass aria-hidden="true" />}>
       {acquisitionLabel(acquisition, weeks)}
     </Badge>
   );

@@ -1,0 +1,349 @@
+/* Khung app chính (GOAT-DESIGN.md §7 "Consumer shell"): header cố định 64px, ngăn kéo menu, footer. */
+
+/* ---- Header ---------------------------------------------------------------------------------------- */
+.site-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1000;
+  height: var(--header-h);
+  border-bottom: 1px solid var(--hairline);
+  background: color-mix(in srgb, var(--surface) 97%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.site-header__inner {
+  display: grid;
+  height: 100%;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+}
+
+.site-header__logo {
+  display: inline-flex;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.site-nav {
+  display: flex;
+  height: 100%;
+  justify-content: center;
+  gap: 4px;
+}
+
+.site-nav__link {
+  position: relative;
+  display: inline-flex;
+  height: 100%;
+  align-items: center;
+  padding: 0 14px;
+  color: var(--ink);
+  text-decoration: none;
+  transition: color var(--motion-fast) var(--ease-standard);
+}
+
+.site-nav__link::after {
+  content: '';
+  position: absolute;
+  inset: auto 14px 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--primary);
+  scale: 0 1;
+  transition: scale var(--motion-base) var(--ease-standard);
+}
+
+.site-nav__link:hover,
+.site-nav__link.active {
+  color: var(--primary);
+}
+
+.site-nav__link.active::after {
+  scale: 1 1;
+}
+
+.site-header__actions {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 8px;
+}
+
+.menu-toggle {
+  display: none;
+}
+
+/* Màn hẹp: nav vào ngăn kéo; lưới thành menu · logo · thao tác. */
+@media (max-width: 899px) {
+  .site-header__inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .site-nav {
+    display: none;
+  }
+
+  .menu-toggle {
+    display: inline-grid;
+  }
+}
+
+/* Điện thoại hẹp: chỉ giữ huy hiệu, ẩn chữ logo để không đè nút bên phải. */
+@media (max-width: 419px) {
+  .site-header__logo .logo-word {
+    display: none;
+  }
+}
+
+/* ---- Ngăn kéo menu (màn hẹp) ------------------------------------------------------------------------ */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: var(--scrim);
+  backdrop-filter: blur(3px);
+}
+
+.drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 2001;
+  display: flex;
+  width: min(320px, 86vw);
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border-right: 1px solid var(--hairline);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-lg);
+  animation: drawer-in var(--motion-layout) var(--ease-layout) backwards;
+}
+
+@keyframes drawer-in {
+  from { translate: -100% 0; }
+}
+
+.drawer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.drawer__link {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  padding: 0 14px;
+  border-radius: 12px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.drawer__link:hover {
+  background: var(--surface-subtle);
+  color: var(--primary);
+}
+
+.drawer__link.active {
+  background: var(--primary-light);
+  color: var(--primary-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer { animation: none; }
+}
+
+/* ---- Menu tài khoản -------------------------------------------------------------------------------- */
+.account-trigger {
+  display: inline-flex;
+  height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 2px;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
+}
+
+.account-trigger:hover,
+.account-trigger[aria-expanded='true'] {
+  border-color: var(--hairline);
+  background: var(--surface-subtle);
+}
+
+.avatar {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  border-radius: 9999px;
+  background: var(--primary-fill);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.account-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 1100;
+  width: 300px;
+  padding: 6px;
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-lg);
+}
+
+.account-menu__me {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+  padding: 10px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.account-menu__me .avatar {
+  width: 44px;
+  height: 44px;
+}
+
+.account-menu__group {
+  padding: 10px 12px 4px;
+  color: var(--body);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.account-menu__item {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.account-menu__item svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.account-menu__item:hover {
+  background: var(--surface-subtle);
+  color: var(--primary);
+}
+
+.account-menu__item.is-danger {
+  color: var(--danger);
+}
+
+.account-menu__item.is-danger:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* ---- Footer ---------------------------------------------------------------------------------------- */
+.site-footer {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-top: 48px;
+  border-top: 1px solid var(--hairline);
+  background: var(--surface);
+}
+
+.site-footer__fx {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+  height: 260px;
+  opacity: .7;
+  mask-image: linear-gradient(to bottom, transparent, #000 55%);
+}
+
+.site-footer__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  padding-block: 48px 32px;
+}
+
+.site-footer__grid h2 {
+  margin: 0 0 14px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.site-footer__grid ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-footer__grid a {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  color: var(--body);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color var(--motion-fast) var(--ease-standard);
+}
+
+.site-footer__grid a:hover {
+  color: var(--primary);
+}
+
+.site-footer__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding-block: 20px 28px;
+  border-top: 1px solid var(--hairline);
+  color: var(--body);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .site-footer__grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .site-footer__brand {
+    grid-column: 1 / -1;
+  }
+}

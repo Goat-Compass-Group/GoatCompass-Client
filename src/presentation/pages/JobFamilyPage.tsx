@@ -1,52 +1,74 @@
-import { ArrowRight, ShieldAlert } from 'lucide-react';
+import { ArrowRight, Briefcase, ShieldAlert } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { useJobFamily } from '@/application/taxonomy';
 import { Badge } from '@/presentation/components/Badge';
-import { Breadcrumbs } from '@/presentation/components/Breadcrumbs';
-import { ErrorState, Loading, NotFound } from '@/presentation/components/PageState';
+import { PageHeader } from '@/presentation/components/PageHeader';
+import { CardsSkeleton, EmptyState, ErrorState, NotFound } from '@/presentation/components/PageState';
 
 export function JobFamilyPage() {
   const { code = '' } = useParams();
   const family = useJobFamily(code);
 
-  if (family.isPending) return <Loading />;
-  if (family.isError) return <ErrorState error={family.error} onRetry={() => family.refetch()} />;
+  if (family.isPending) {
+    return (
+      <div className="page-container page-block">
+        <div aria-hidden="true" className="mb-8 grid gap-3">
+          <span className="skeleton h-4 w-40" />
+          <span className="skeleton h-11 w-72" />
+          <span className="skeleton h-5 w-1/2 max-w-md" />
+        </div>
+        <CardsSkeleton count={6} label="Đang tải lĩnh vực" />
+      </div>
+    );
+  }
+  if (family.isError) {
+    return <div className="page-container page-block"><ErrorState error={family.error} onRetry={() => family.refetch()} compact /></div>;
+  }
   if (!family.data) return <NotFound title="Không tìm thấy lĩnh vực">Lĩnh vực này không tồn tại hoặc chưa được công bố.</NotFound>;
 
   const f = family.data;
-  return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <Breadcrumbs items={[{ label: 'Trang chủ', to: '/' }, { label: f.nameVi }]} />
-      <h1 className="text-3xl font-bold text-slate-900">{f.nameVi}</h1>
-      {f.descriptionVi && <p className="mt-2 max-w-3xl text-slate-600">{f.descriptionVi}</p>}
+  const regulated = f.occupations.filter((o) => o.regulated).length;
 
-      <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {f.occupations.map((o) => (
-          <li key={o.code}>
-            <Link
-              to={`/occupations/${o.code}`}
-              className="group flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <h2 className="font-semibold text-slate-900 group-hover:text-primary">{o.nameVi}</h2>
-                {o.regulated && (
-                  <Badge tone="danger" icon={<ShieldAlert className="h-3 w-3" />}>
-                    Cần giấy phép
-                  </Badge>
-                )}
-              </div>
-              <p className="text-sm text-slate-500">{o.nameEn}</p>
-              {o.descriptionVi && <p className="mt-3 line-clamp-3 flex-1 text-sm text-slate-600">{o.descriptionVi}</p>}
-              <div className="mt-4 flex items-center justify-between text-sm">
-                <span className="text-slate-500">
-                  {o.essentialSkillCount} kỹ năng thiết yếu · {o.optionalSkillCount} tuỳ chọn
+  return (
+    <div className="page-container page-block">
+      <PageHeader
+        crumbs={[{ label: 'Trang chủ', to: '/' }, { label: 'Lĩnh vực', to: '/job-families' }, { label: f.nameVi }]}
+        title={f.nameVi}
+        description={f.descriptionVi}
+        aside={
+          <>
+            <Badge tone="primary" icon={<Briefcase aria-hidden="true" />}>{f.occupations.length} nghề</Badge>
+            {regulated > 0 && <Badge tone="danger" icon={<ShieldAlert aria-hidden="true" />}>{regulated} nghề cần giấy phép</Badge>}
+          </>
+        }
+      />
+
+      {f.occupations.length === 0 ? (
+        <EmptyState title="Chưa có nghề nào" icon={<Briefcase aria-hidden="true" />}>
+          Các nghề của lĩnh vực này đang được xây dựng.
+        </EmptyState>
+      ) : (
+        <ul className="goat-stagger m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4 p-0">
+          {f.occupations.map((o) => (
+            <li key={o.code}>
+              <Link to={`/occupations/${o.code}`} className="card card-pad card-interactive group flex h-full flex-col gap-1.5">
+                <div className="flex items-start justify-between gap-3">
+                  <h2 className="t-heading-sm m-0 line-clamp-2 text-ink group-hover:text-primary">{o.nameVi}</h2>
+                  {o.regulated && <Badge tone="danger" icon={<ShieldAlert aria-hidden="true" />}>Giấy phép</Badge>}
+                </div>
+                <p className="t-caption m-0 truncate text-body">{o.nameEn}</p>
+                {o.descriptionVi && <p className="mt-2 mb-0 line-clamp-3 text-[14px] text-body">{o.descriptionVi}</p>}
+                <span className="mt-auto flex items-center justify-between gap-3 border-t border-hairline pt-4 text-[13px] font-bold text-body">
+                  <span className="truncate">
+                    <b className="t-numeric text-ink">{o.essentialSkillCount}</b> thiết yếu · <b className="t-numeric text-ink">{o.optionalSkillCount}</b> tuỳ chọn
+                  </span>
+                  <ArrowRight className="h-[18px] w-[18px] flex-none text-primary transition-[translate] duration-200 group-hover:translate-x-1" aria-hidden="true" />
                 </span>
-                <ArrowRight className="h-4 w-4 text-primary transition group-hover:translate-x-0.5" aria-hidden="true" />
-              </div>
-            </Link>
-          </li>
-        ))}
-      </ul>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

@@ -1,52 +1,56 @@
-import { Search } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { Search, X } from 'lucide-react';
+import { useId, useState, type FormEvent } from 'react';
 
 interface Props {
   initialValue?: string;
   placeholder?: string;
+  label?: string;
   size?: 'md' | 'lg';
-  /** Gọi khi gõ (live search). Không truyền thì chỉ tìm khi nhấn Enter / nút Tìm. */
+  /** Gọi khi gõ (tìm ngay). Không truyền thì chỉ tìm khi nhấn Enter / nút Tìm. */
   onChange?: (value: string) => void;
   onSubmit?: (value: string) => void;
 }
 
-export function SearchBox({ initialValue = '', placeholder, size = 'md', onChange, onSubmit }: Props) {
+/** Ô tìm kiếm: 44px (52px ở hero), icon trái chuyển màu primary khi đang gõ, nút xoá khi có chữ. */
+export function SearchBox({ initialValue = '', placeholder, label = 'Tìm kỹ năng', size = 'md', onChange, onSubmit }: Props) {
+  const id = useId();
   const [value, setValue] = useState(initialValue);
+  const large = size === 'lg';
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     onSubmit?.(value.trim());
   };
 
-  const large = size === 'lg';
+  const update = (next: string) => {
+    setValue(next);
+    onChange?.(next);
+  };
+
   return (
-    <form role="search" onSubmit={submit} className="relative w-full">
-      <label htmlFor="skill-search" className="sr-only">
-        Tìm kỹ năng
+    <form role="search" onSubmit={submit} className="flex w-full min-w-0 gap-2">
+      <label htmlFor={id} className="sr-only">
+        {label}
       </label>
-      <Search
-        className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 ${large ? 'h-5 w-5' : 'h-4 w-4'}`}
-        aria-hidden="true"
-      />
-      <input
-        id="skill-search"
-        type="search"
-        value={value}
-        placeholder={placeholder}
-        autoComplete="off"
-        onChange={(e) => {
-          setValue(e.target.value);
-          onChange?.(e.target.value);
-        }}
-        className={`w-full rounded-xl border border-slate-200 bg-white text-slate-800 shadow-sm placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 ${
-          large ? 'py-4 pl-12 pr-28 text-base' : 'py-2.5 pl-10 pr-4 text-sm'
-        }`}
-      />
+      <div className={`input-wrap input-wrap--icon flex-1 ${value ? 'input-wrap--action' : ''}`}>
+        <Search className="input-wrap__icon" aria-hidden="true" />
+        <input
+          id={id}
+          type="search"
+          value={value}
+          placeholder={placeholder}
+          autoComplete="off"
+          onChange={(e) => update(e.target.value)}
+          className={`input ${large ? 'input-lg' : ''} [&::-webkit-search-cancel-button]:hidden`}
+        />
+        {value && (
+          <button type="button" className="input-wrap__action" aria-label="Xoá từ khoá" onClick={() => update('')}>
+            <X aria-hidden="true" />
+          </button>
+        )}
+      </div>
       {large && (
-        <button
-          type="submit"
-          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover"
-        >
+        <button type="submit" className="btn btn-primary min-h-[52px]">
           Tìm
         </button>
       )}

@@ -1,32 +1,38 @@
-import { ChevronDown, LogOut, UserRound } from 'lucide-react';
+import { ChevronDown, KeyRound, LogOut, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCurrentUser, useLogout } from '@/application/auth';
 import { loginUrl, registerUrl } from '@/presentation/auth-links';
 
-/** Góc phải header: nút Đăng nhập/Đăng ký cho khách, menu tài khoản cho người đã đăng nhập. */
+/** Góc phải header: Đăng nhập/Đăng ký cho khách, avatar + menu tài khoản cho người đã đăng nhập. */
 export function AccountMenu() {
   const me = useCurrentUser();
 
   if (me.isPending) {
-    return <div className="h-9 w-24 animate-pulse rounded-lg bg-slate-100" aria-hidden="true" />;
+    return <span className="skeleton h-10 w-10 rounded-full" aria-hidden="true" />;
   }
   if (!me.data) {
     return (
-      <div className="flex items-center gap-1">
-        <a href={loginUrl()} className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
+      <div className="flex items-center gap-2">
+        <a href={loginUrl()} className="btn btn-secondary max-[479px]:hidden">
           Đăng nhập
         </a>
-        <a
-          href={registerUrl()}
-          className="hidden rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary-hover sm:inline-block"
-        >
+        <a href={registerUrl()} className="btn btn-primary max-[479px]:hidden">
           Đăng ký
+        </a>
+        <a href={loginUrl()} className="btn btn-primary min-[480px]:hidden">
+          Đăng nhập
         </a>
       </div>
     );
   }
   return <UserDropdown fullName={me.data.fullName} email={me.data.email} />;
+}
+
+function initials(fullName: string): string {
+  const words = fullName.trim().split(/\s+/).filter(Boolean);
+  const picked = words.length > 1 ? [words[words.length - 2], words[words.length - 1]] : words;
+  return picked.map((w) => w.charAt(0).toUpperCase()).join('') || '?';
 }
 
 function UserDropdown({ fullName, email }: { fullName: string; email: string }) {
@@ -36,19 +42,11 @@ function UserDropdown({ fullName, email }: { fullName: string; email: string }) 
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!open) {
-      return;
-    }
+    if (!open) return;
     const onClick = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
+      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
     };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setOpen(false);
-      }
-    };
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false);
     document.addEventListener('mousedown', onClick);
     document.addEventListener('keydown', onKey);
     return () => {
@@ -62,46 +60,33 @@ function UserDropdown({ fullName, email }: { fullName: string; email: string }) 
     logout.mutate(undefined, { onSettled: () => navigate('/') });
   };
 
-  const initial = fullName.trim().split(/\s+/).pop()?.charAt(0).toUpperCase() ?? '?';
+  const avatar = initials(fullName);
 
   return (
     <div ref={ref} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
-      >
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-semibold text-white" aria-hidden="true">
-          {initial}
-        </span>
-        <span className="hidden max-w-[10rem] truncate sm:inline">{fullName}</span>
-        <ChevronDown className="h-4 w-4 text-slate-500" aria-hidden="true" />
-        <span className="sr-only sm:hidden">Tài khoản của {fullName}</span>
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open}
+        aria-label={`Tài khoản của ${fullName}`} className="account-trigger">
+        <span className="avatar" aria-hidden="true">{avatar}</span>
+        <ChevronDown className="h-4 w-4 text-body" aria-hidden="true" />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 mt-2 w-60 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
-          <div className="border-b border-slate-100 px-4 py-3">
-            <p className="truncate text-sm font-semibold text-slate-900">{fullName}</p>
-            <p className="truncate text-xs text-slate-500">{email}</p>
+        <div role="menu" className="account-menu goat-menu">
+          <div className="account-menu__me">
+            <span className="avatar" aria-hidden="true">{avatar}</span>
+            <span className="grid min-w-0">
+              <strong className="truncate text-[15px] font-extrabold text-ink">{fullName}</strong>
+              <span className="truncate text-[13px] font-semibold text-body">{email}</span>
+            </span>
           </div>
-          <Link
-            to="/account"
-            role="menuitem"
-            onClick={() => setOpen(false)}
-            className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50"
-          >
-            <UserRound className="h-4 w-4" aria-hidden="true" /> Tài khoản
+          <div className="account-menu__group">Tài khoản</div>
+          <Link to="/account" role="menuitem" onClick={() => setOpen(false)} className="account-menu__item">
+            <UserRound aria-hidden="true" /> Thông tin tài khoản
           </Link>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={signOut}
-            disabled={logout.isPending}
-            className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-          >
-            <LogOut className="h-4 w-4" aria-hidden="true" /> Đăng xuất
+          <Link to="/account#doi-mat-khau" role="menuitem" onClick={() => setOpen(false)} className="account-menu__item">
+            <KeyRound aria-hidden="true" /> Đổi mật khẩu
+          </Link>
+          <button type="button" role="menuitem" onClick={signOut} disabled={logout.isPending} className="account-menu__item is-danger">
+            <LogOut aria-hidden="true" /> Đăng xuất
           </button>
         </div>
       )}
