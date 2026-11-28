@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Logo } from '@/presentation/components/Logo';
+import { AccountMenu } from '@/presentation/layout/AccountMenu';
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
@@ -24,14 +25,17 @@ export function AppLayout() {
           <Link to="/" aria-label="GoatCompass – trang chủ">
             <Logo />
           </Link>
-          <nav aria-label="Chính" className="flex items-center gap-1">
-            <NavLink to="/" end className={navClass}>
-              Lĩnh vực
-            </NavLink>
-            <NavLink to="/skills" className={navClass}>
-              Kỹ năng
-            </NavLink>
-          </nav>
+          <div className="flex items-center gap-2 sm:gap-4">
+            <nav aria-label="Chính" className="flex items-center gap-1">
+              <NavLink to="/" end className={navClass}>
+                Lĩnh vực
+              </NavLink>
+              <NavLink to="/skills" className={navClass}>
+                Kỹ năng
+              </NavLink>
+            </nav>
+            <AccountMenu />
+          </div>
         </div>
       </header>
 

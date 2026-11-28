@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router-dom';
+import { AuthGatewayProvider } from '@/application/auth';
 import { TaxonomyGatewayProvider } from '@/application/taxonomy';
+import { HttpAuthGateway } from '@/infrastructure/auth/http-auth.gateway';
 import { HttpTaxonomyGateway } from '@/infrastructure/taxonomy/http-taxonomy.gateway';
 import { router } from '@/app/router';
 
@@ -16,13 +18,16 @@ const queryClient = new QueryClient({
 });
 
 const taxonomyGateway = new HttpTaxonomyGateway();
+const authGateway = new HttpAuthGateway();
 
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TaxonomyGatewayProvider gateway={taxonomyGateway}>
-        <RouterProvider router={router} />
-      </TaxonomyGatewayProvider>
+      <AuthGatewayProvider gateway={authGateway}>
+        <TaxonomyGatewayProvider gateway={taxonomyGateway}>
+          <RouterProvider router={router} />
+        </TaxonomyGatewayProvider>
+      </AuthGatewayProvider>
     </QueryClientProvider>
   );
 }
