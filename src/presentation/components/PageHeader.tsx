@@ -9,7 +9,7 @@ export interface Crumb {
 
 export function Breadcrumbs({ items }: { items: Crumb[] }) {
   return (
-    <nav aria-label="Đường dẫn" className="t-caption mb-3 text-body">
+    <nav aria-label="Đường dẫn" className="mb-4 text-[14px] text-body">
       <ol className="m-0 flex list-none flex-wrap items-center gap-1 p-0">
         {items.map((item, i) => (
           <li key={item.label} className="flex min-w-0 items-center gap-1">
@@ -19,7 +19,7 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
                 {item.label}
               </Link>
             ) : (
-              <span aria-current="page" className="truncate font-bold text-ink">
+              <span aria-current="page" className="truncate font-semibold text-ink-2">
                 {item.label}
               </span>
             )}
@@ -30,26 +30,23 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
   );
 }
 
-/**
- * Nhận diện trang (GOAT-DESIGN.md §7 "page rhythm"): đường dẫn → tiêu đề page-title (nghiêng, in hoa, 900)
- * + một dòng mô tả. Không đặt kicker phía trên H1.
- */
-export function PageHeader({ crumbs, title, description, aside, actions }: {
+/** Nhận diện trang: đường dẫn → tiêu đề → một dòng mô tả (docs/COMPASS-DESIGN.md §7). */
+export function PageHeader({ crumbs, title, description, meta, actions }: {
   crumbs?: Crumb[];
   title: string;
   description?: ReactNode;
-  /** Dòng phụ ngay dưới tiêu đề (tên tiếng Anh, badge...). */
-  aside?: ReactNode;
+  /** Dòng nhãn dưới tiêu đề (tên tiếng Anh, badge…). */
+  meta?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
-    <header className="mb-8">
+    <header className="mb-10">
       {crumbs && <Breadcrumbs items={crumbs} />}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0 max-w-4xl">
-          <h1 className="t-page-title">{title}</h1>
-          {aside && <div className="mt-3 flex flex-wrap items-center gap-2">{aside}</div>}
-          {description && <p className="mt-3 mb-0 max-w-3xl text-[16px] text-body [text-wrap:balance]">{description}</p>}
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+        <div className="min-w-0 max-w-3xl">
+          <h1 className="t-title">{title}</h1>
+          {meta && <div className="mt-3 flex flex-wrap items-center gap-2">{meta}</div>}
+          {description && <p className="t-lead mt-3 mb-0">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
       </div>

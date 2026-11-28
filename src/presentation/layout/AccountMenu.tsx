@@ -1,28 +1,19 @@
-import { ChevronDown, KeyRound, LogOut, UserRound } from 'lucide-react';
+import { ChartNoAxesColumn, KeyRound, LogOut } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCurrentUser, useLogout } from '@/application/auth';
 import { loginUrl, registerUrl } from '@/presentation/auth-links';
 
-/** Góc phải header: Đăng nhập/Đăng ký cho khách, avatar + menu tài khoản cho người đã đăng nhập. */
+/** Đăng nhập / Bắt đầu cho khách; avatar + menu cho người đã đăng nhập. */
 export function AccountMenu() {
   const me = useCurrentUser();
 
-  if (me.isPending) {
-    return <span className="skeleton h-10 w-10 rounded-full" aria-hidden="true" />;
-  }
+  if (me.isPending) return <span className="skeleton h-9 w-9 rounded-full" aria-hidden="true" />;
   if (!me.data) {
     return (
       <div className="flex items-center gap-2">
-        <a href={loginUrl()} className="btn btn-secondary max-[479px]:hidden">
-          Đăng nhập
-        </a>
-        <a href={registerUrl()} className="btn btn-primary max-[479px]:hidden">
-          Đăng ký
-        </a>
-        <a href={loginUrl()} className="btn btn-primary min-[480px]:hidden">
-          Đăng nhập
-        </a>
+        <a href={loginUrl()} className="btn btn-ghost max-[479px]:hidden">Đăng nhập</a>
+        <a href={registerUrl()} className="btn btn-primary">Bắt đầu</a>
       </div>
     );
   }
@@ -43,9 +34,7 @@ function UserDropdown({ fullName, email }: { fullName: string; email: string }) 
 
   useEffect(() => {
     if (!open) return;
-    const onClick = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
-    };
+    const onClick = (event: MouseEvent) => ref.current && !ref.current.contains(event.target as Node) && setOpen(false);
     const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false);
     document.addEventListener('mousedown', onClick);
     document.addEventListener('keydown', onKey);
@@ -60,27 +49,20 @@ function UserDropdown({ fullName, email }: { fullName: string; email: string }) 
     logout.mutate(undefined, { onSettled: () => navigate('/') });
   };
 
-  const avatar = initials(fullName);
-
   return (
     <div ref={ref} className="relative">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open}
-        aria-label={`Tài khoản của ${fullName}`} className="account-trigger">
-        <span className="avatar" aria-hidden="true">{avatar}</span>
-        <ChevronDown className="h-4 w-4 text-body" aria-hidden="true" />
+        aria-label={`Tài khoản của ${fullName}`} className="grid h-11 w-11 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0">
+        <span className="avatar" aria-hidden="true">{initials(fullName)}</span>
       </button>
       {open && (
-        <div role="menu" className="account-menu goat-menu">
-          <div className="account-menu__me">
-            <span className="avatar" aria-hidden="true">{avatar}</span>
-            <span className="grid min-w-0">
-              <strong className="truncate text-[15px] font-extrabold text-ink">{fullName}</strong>
-              <span className="truncate text-[13px] font-semibold text-body">{email}</span>
-            </span>
+        <div role="menu" className="account-menu c-pop">
+          <div className="mb-1 border-b border-line px-3 pt-2 pb-3">
+            <p className="m-0 truncate text-[15px] font-bold text-ink">{fullName}</p>
+            <p className="m-0 truncate text-[13px] text-body">{email}</p>
           </div>
-          <div className="account-menu__group">Tài khoản</div>
           <Link to="/account" role="menuitem" onClick={() => setOpen(false)} className="account-menu__item">
-            <UserRound aria-hidden="true" /> Thông tin tài khoản
+            <ChartNoAxesColumn aria-hidden="true" /> Hồ sơ kỹ năng
           </Link>
           <Link to="/account#doi-mat-khau" role="menuitem" onClick={() => setOpen(false)} className="account-menu__item">
             <KeyRound aria-hidden="true" /> Đổi mật khẩu

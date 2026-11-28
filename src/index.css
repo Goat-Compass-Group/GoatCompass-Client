@@ -1,35 +1,37 @@
 @import "tailwindcss";
-/* Hệ thống thiết kế theo GoatSports (GOAT-DESIGN.md). Bốn file này giống hệt ở goatcompass-auth. */
-@import "./styles/goat-theme.css";
-@import "./styles/goat-motion.css";
-@import "./styles/goat-fx.css";
-@import "./styles/goat-ui.css";
+/* Compass Design (docs/COMPASS-DESIGN.md). Ba file này giống hệt ở goatcompass-auth. */
+@import "./styles/compass-theme.css";
+@import "./styles/compass-motion.css";
+@import "./styles/compass-ui.css";
 
-/* Tailwind đọc thẳng token (inline) nên utility như bg-surface, text-ink tự đổi theo theme sáng/tối. */
+/* Tailwind đọc thẳng token (inline) nên bg-surface, text-ink… tự đổi theo theme. */
 @theme inline {
-  --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: var(--ff-ui);
 
-  --color-canvas: var(--canvas);
+  --color-paper: var(--paper);
   --color-surface: var(--surface);
   --color-surface-subtle: var(--surface-subtle);
   --color-surface-strong: var(--surface-strong);
-  --color-surface-raised: var(--surface-raised);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-body: var(--body);
   --color-muted: var(--muted);
-  --color-hairline: var(--hairline);
-  --color-border-strong: var(--border-strong);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-strong: var(--primary-strong);
-  --color-primary-light: var(--primary-light);
   --color-primary-fill: var(--primary-fill);
-  --color-primary-fill-hover: var(--primary-fill-hover);
-  --color-focus-ring: var(--focus-ring);
-  --color-sports-navy: var(--sports-navy);
-  --color-accent-bright: var(--accent-bright);
-  --color-gold: var(--gold);
+  --color-primary-soft: var(--primary-soft);
+  --color-north: var(--north);
+  --color-north-ink: var(--north-ink);
+  --color-north-soft: var(--north-soft);
+  --color-night: var(--night);
+  --color-night-2: var(--night-2);
+  --color-level-1: var(--level-1);
+  --color-level-2: var(--level-2);
+  --color-level-3: var(--level-3);
+  --color-level-4: var(--level-4);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
@@ -39,12 +41,12 @@
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
 
-  --radius-badge: 6px;
+  --radius-badge: 8px;
   --radius-control: 12px;
-  --radius-card: 16px;
-  --radius-dialog: 24px;
+  --radius-card: 20px;
+  --radius-panel: 28px;
 
-  --shadow-goat-sm: var(--shadow-sm);
-  --shadow-goat-md: var(--shadow-md);
-  --shadow-goat-lg: var(--shadow-lg);
+  --shadow-c-xs: var(--shadow-xs);
+  --shadow-c-md: var(--shadow-md);
+  --shadow-c-lg: var(--shadow-lg);
 }

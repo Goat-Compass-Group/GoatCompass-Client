@@ -5,6 +5,7 @@ import type {
   ProficiencyLevel,
   SkillKind,
 } from '@/application/taxonomy';
+import type { SelfLevel } from '@/application/assessment';
 
 /** Nhãn tiếng Việt cho các giá trị enum của taxonomy. */
 export const SKILL_KIND_LABEL: Record<SkillKind, string> = {
@@ -53,4 +54,18 @@ export function durationLabel(weeks: number): string {
   if (weeks < 8) return `~${weeks} tuần`;
   const months = Math.round(weeks / 4.3);
   return months >= 24 ? `~${Math.round(months / 12)} năm` : `~${months} tháng`;
+}
+
+/** Mức tự đánh giá: 0 = chưa biết, 1–4 theo thang chung. */
+export const SELF_LEVEL_LABEL: Record<SelfLevel, string> = {
+  0: 'Chưa biết',
+  1: LEVEL_LABEL[1],
+  2: LEVEL_LABEL[2],
+  3: LEVEL_LABEL[3],
+  4: LEVEL_LABEL[4],
+};
+
+/** Bỏ dấu, chữ thường: so khớp tìm kiếm tiếng Việt ("ke toan" khớp "Kế toán"). */
+export function normalizeText(text: string): string {
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u0111/g, 'd').replace(/\u0110/g, 'D').toLowerCase().trim();
 }

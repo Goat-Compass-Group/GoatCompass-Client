@@ -1,0 +1,39 @@
+/* =================================================================================================
+   Chuyển động của Compass Design (docs/COMPASS-DESIGN.md §8): ít, ngắn, có lý do. Giống hệt ở client và auth.
+   Chỉ animate opacity + `translate`/`scale` (không đè `transform` của component), fill mode `backwards`.
+   ================================================================================================= */
+
+:root {
+  --motion-fast: 150ms;
+  --motion-base: 200ms;
+  --motion-slow: 320ms;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --motion-rise: 6px;
+  --motion-stagger: 30ms;
+}
+
+@keyframes c-rise { from { opacity: 0; translate: 0 var(--motion-rise); } }
+@keyframes c-fade { from { opacity: 0; } }
+@keyframes c-pop { from { opacity: 0; translate: 0 4px; scale: .98; } }
+@keyframes c-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes c-spin { to { rotate: 360deg; } }
+
+/* Vào trang: khung .c-page tạo lại khi đổi đường dẫn. */
+:where(.c-page > *) { animation: c-rise var(--motion-slow) var(--ease) backwards; }
+
+/* Danh sách: tối đa 6 phần tử lần lượt, sau đó hiện cùng lúc. */
+:where(.c-stagger > *) { animation: c-rise var(--motion-slow) var(--ease) backwards; }
+:where(.c-stagger > :nth-child(2)) { animation-delay: calc(1 * var(--motion-stagger)); }
+:where(.c-stagger > :nth-child(3)) { animation-delay: calc(2 * var(--motion-stagger)); }
+:where(.c-stagger > :nth-child(4)) { animation-delay: calc(3 * var(--motion-stagger)); }
+:where(.c-stagger > :nth-child(5)) { animation-delay: calc(4 * var(--motion-stagger)); }
+:where(.c-stagger > :nth-child(n + 6)) { animation-delay: calc(5 * var(--motion-stagger)); }
+
+/* Lớp phủ */
+:where(.c-backdrop) { animation: c-fade var(--motion-base) var(--ease) backwards; }
+:where(.c-pop) { animation: c-pop var(--motion-base) var(--ease) backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-rise: 0px; --motion-stagger: 0ms; }
+  *, *::before, *::after { transition-duration: 1ms !important; }
+}

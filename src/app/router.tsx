@@ -1,6 +1,6 @@
-import { lazy, Suspense } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 import { AppLayout } from '@/presentation/layout/AppLayout';
+import { HomePage } from '@/presentation/pages/HomePage';
 import { JobFamiliesPage } from '@/presentation/pages/JobFamiliesPage';
 import { JobFamilyPage } from '@/presentation/pages/JobFamilyPage';
 import { OccupationPage } from '@/presentation/pages/OccupationPage';
@@ -10,21 +10,11 @@ import { NotFoundPage } from '@/presentation/pages/NotFoundPage';
 import { AccountPage } from '@/presentation/pages/AccountPage';
 import { RequireAuth } from '@/presentation/components/RequireAuth';
 
-/** Trang chủ (landing) kéo theo GSAP: tải riêng để các trang khác không phải tải GSAP. */
-const HomePage = lazy(() => import('@/presentation/pages/home/HomePage').then((m) => ({ default: m.HomePage })));
-
 export const router = createBrowserRouter([
   {
     element: <AppLayout />,
     children: [
-      {
-        path: '/',
-        element: (
-          <Suspense fallback={<div className="min-h-[clamp(620px,calc(100svh-64px),880px)] bg-sports-navy" />}>
-            <HomePage />
-          </Suspense>
-        ),
-      },
+      { path: '/', element: <HomePage /> },
       { path: '/job-families', element: <JobFamiliesPage /> },
       { path: '/job-families/:code', element: <JobFamilyPage /> },
       { path: '/occupations/:code', element: <OccupationPage /> },

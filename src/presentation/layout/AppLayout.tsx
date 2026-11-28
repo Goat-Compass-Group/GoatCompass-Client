@@ -1,58 +1,49 @@
-import { Menu, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Menu, Search, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useCurrentUser } from '@/application/auth';
+import { CommandPaletteProvider, useCommandPalette } from '@/presentation/components/CommandPalette';
 import { Logo } from '@/presentation/components/Logo';
 import { AccountMenu } from '@/presentation/layout/AccountMenu';
 import { loginUrl, registerUrl } from '@/presentation/auth-links';
-import { hideBootSplash } from '@/presentation/motion/boot-splash';
-import { CompassCursor } from '@/presentation/motion/CompassCursor';
-import { ParticleBackdrop } from '@/presentation/motion/ParticleBackdrop';
-import { resetScroll, useGoatMotion } from '@/presentation/motion/goat-motion';
 import { ThemeToggle } from '@/presentation/theme/ThemeToggle';
 import './layout.css';
 
 const NAV = [
-  { to: '/', label: 'Trang chủ', end: true },
-  { to: '/job-families', label: 'Lĩnh vực', end: false },
-  { to: '/skills', label: 'Kỹ năng', end: false },
+  { to: '/job-families', label: 'Khám phá nghề' },
+  { to: '/skills', label: 'Kỹ năng' },
 ];
 
 export function AppLayout() {
   const { pathname } = useLocation();
-  const main = useRef<HTMLElement>(null);
-  useGoatMotion(main);
 
   useEffect(() => {
-    resetScroll();
+    window.scrollTo(0, 0);
   }, [pathname]);
 
-  useEffect(() => {
-    hideBootSplash();
-  }, []);
-
   return (
-    <div className="flex min-h-screen flex-col">
-      <a href="#main" className="skip-link">
-        Bỏ qua tới nội dung
-      </a>
-      <SiteHeader />
-      {/* Khung trang tạo lại theo pathname để chạy hiệu ứng vào trang; đổi query (lọc, tìm) không chạy lại. */}
-      <main id="main" ref={main} className="flex-1 pt-[var(--header-h)]">
-        <div key={pathname} className="goat-page">
-          <Outlet />
-        </div>
-      </main>
-      <SiteFooter />
-      <CompassCursor />
-    </div>
+    <CommandPaletteProvider>
+      <div className="flex min-h-screen flex-col">
+        <a href="#main" className="skip-link">Bỏ qua tới nội dung</a>
+        <SiteHeader />
+        {/* Khung trang tạo lại theo pathname để chạy hiệu ứng vào trang; đổi query (lọc, tìm) không chạy lại. */}
+        <main id="main" className="flex-1">
+          <div key={pathname} className="c-page">
+            <Outlet />
+          </div>
+        </main>
+        <SiteFooter />
+      </div>
+    </CommandPaletteProvider>
   );
 }
 
 function SiteHeader() {
   const [drawer, setDrawer] = useState(false);
   const { pathname } = useLocation();
+  const palette = useCommandPalette();
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
 
   useEffect(() => setDrawer(false), [pathname]);
 
@@ -65,47 +56,54 @@ function SiteHeader() {
 
   return (
     <header className="site-header">
-      <div className="page-container site-header__inner">
-        <div className="flex min-w-0 items-center gap-2">
-          <button type="button" className="icon-btn menu-toggle" aria-label="Mở menu" aria-expanded={drawer} onClick={() => setDrawer(true)}>
-            <Menu aria-hidden="true" />
-          </button>
-          <Link to="/" className="site-header__logo" aria-label="GoatCompass – trang chủ">
-            <Logo />
-          </Link>
-        </div>
-
+      <div className="container site-header__inner">
+        <button type="button" className="icon-btn menu-toggle" aria-label="Mở menu" aria-expanded={drawer} onClick={() => setDrawer(true)}>
+          <Menu aria-hidden="true" />
+        </button>
+        <Link to="/" className="mr-4 inline-flex no-underline" aria-label="GoatCompass – trang chủ">
+          <Logo />
+        </Link>
         <nav aria-label="Chính" className="site-nav">
           {NAV.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end} className="site-nav__link t-nav">
-              {item.label}
-            </NavLink>
+            <NavLink key={item.to} to={item.to} className="site-nav__link">{item.label}</NavLink>
           ))}
+          <span className="site-nav__link cursor-default text-body hover:bg-transparent hover:text-body" aria-disabled="true">
+            Lộ trình<span className="site-nav__soon">Sắp có</span>
+          </span>
         </nav>
 
-        <div className="site-header__actions">
+        <div className="ml-auto flex items-center gap-2">
+          <button type="button" className="search-trigger" onClick={() => palette.open()} aria-label="Tìm nhanh nghề, kỹ năng">
+            <Search aria-hidden="true" />
+            <span>Tìm nghề, kỹ năng…</span>
+            <span className="kbd">{mac ? '⌘' : 'Ctrl'}</span>
+            <span className="kbd">K</span>
+          </button>
+          <button type="button" className="icon-btn search-icon" onClick={() => palette.open()} aria-label="Tìm nhanh nghề, kỹ năng">
+            <Search aria-hidden="true" />
+          </button>
           <ThemeToggle />
           <AccountMenu />
         </div>
       </div>
 
-      {/* Ngăn kéo render thẳng vào body: backdrop-filter của header tạo khung chứa cho position: fixed. */}
+      {/* Ngăn kéo render vào body: backdrop-filter của header tạo khung chứa cho position: fixed. */}
       {drawer &&
         createPortal(
           <>
-            <div className="drawer-backdrop goat-backdrop" onClick={() => setDrawer(false)} aria-hidden="true" />
+            <div className="drawer-backdrop c-backdrop" onClick={() => setDrawer(false)} aria-hidden="true" />
             <nav className="drawer" aria-label="Menu">
-              <div className="drawer__head">
+              <div className="mb-3 flex items-center justify-between">
                 <Logo />
                 <button type="button" className="icon-btn" aria-label="Đóng menu" onClick={() => setDrawer(false)}>
                   <X aria-hidden="true" />
                 </button>
               </div>
+              <NavLink to="/" end className="drawer__link">Trang chủ</NavLink>
               {NAV.map((item) => (
-                <NavLink key={item.to} to={item.to} end={item.end} className="drawer__link">
-                  {item.label}
-                </NavLink>
+                <NavLink key={item.to} to={item.to} className="drawer__link">{item.label}</NavLink>
               ))}
+              <NavLink to="/account" className="drawer__link">Hồ sơ kỹ năng</NavLink>
             </nav>
           </>,
           document.body,
@@ -118,30 +116,28 @@ function SiteFooter() {
   const me = useCurrentUser();
   return (
     <footer className="site-footer">
-      <ParticleBackdrop variant="wave" className="site-footer__fx" />
-      <div className="page-container">
+      <div className="container">
         <div className="site-footer__grid">
           <section className="site-footer__brand" aria-label="GoatCompass">
-            <Link to="/" className="inline-flex no-underline" aria-label="Về trang chủ GoatCompass">
-              <Logo />
-            </Link>
-            <p className="mt-4 mb-0 max-w-sm text-[14px] text-body">
-              Trợ lý nghề nghiệp cho mọi ngành: biết mình thiếu kỹ năng gì, học gì trước, và nghề nào cần giấy phép hành nghề.
+            <Logo />
+            <p className="mt-4 mb-0 max-w-md text-[15px] text-body">
+              Trợ lý nghề nghiệp cho mọi ngành: biết nghề cần gì, mình đang ở đâu, và học gì trước. Mọi kỹ năng lấy từ từ điển
+              đã chuẩn hoá, không bịa.
             </p>
           </section>
           <nav aria-label="Khám phá">
             <h2>Khám phá</h2>
             <ul>
-              <li><Link to="/">Trang chủ</Link></li>
-              <li><Link to="/job-families">Lĩnh vực nghề nghiệp</Link></li>
-              <li><Link to="/skills">Tra cứu kỹ năng</Link></li>
+              <li><Link to="/job-families">Nghề theo lĩnh vực</Link></li>
+              <li><Link to="/skills">Từ điển kỹ năng</Link></li>
+              <li><Link to="/account">Hồ sơ kỹ năng của bạn</Link></li>
             </ul>
           </nav>
           <nav aria-label="Tài khoản">
             <h2>Tài khoản</h2>
             <ul>
               {me.data ? (
-                <li><Link to="/account">Tài khoản của bạn</Link></li>
+                <li><Link to="/account">Tài khoản</Link></li>
               ) : (
                 <>
                   <li><a href={loginUrl()}>Đăng nhập</a></li>
@@ -152,7 +148,7 @@ function SiteFooter() {
           </nav>
         </div>
         <div className="site-footer__bottom">
-          <span>© {new Date().getFullYear()} GoatCompass · Trợ lý nghề nghiệp AI</span>
+          <span>© {new Date().getFullYear()} GoatCompass</span>
           <span>Mức độ và thời gian học là ước tính cho người học bán thời gian.</span>
         </div>
       </div>

@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router-dom';
+import { SelfAssessmentProvider } from '@/application/assessment';
 import { AuthGatewayProvider } from '@/application/auth';
 import { TaxonomyGatewayProvider } from '@/application/taxonomy';
+import { LocalSelfAssessmentStore } from '@/infrastructure/assessment/local-self-assessment.store';
 import { HttpAuthGateway } from '@/infrastructure/auth/http-auth.gateway';
 import { HttpTaxonomyGateway } from '@/infrastructure/taxonomy/http-taxonomy.gateway';
 import { router } from '@/app/router';
@@ -19,13 +21,16 @@ const queryClient = new QueryClient({
 
 const taxonomyGateway = new HttpTaxonomyGateway();
 const authGateway = new HttpAuthGateway();
+const selfAssessmentStore = new LocalSelfAssessmentStore();
 
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthGatewayProvider gateway={authGateway}>
         <TaxonomyGatewayProvider gateway={taxonomyGateway}>
-          <RouterProvider router={router} />
+          <SelfAssessmentProvider store={selfAssessmentStore}>
+            <RouterProvider router={router} />
+          </SelfAssessmentProvider>
         </TaxonomyGatewayProvider>
       </AuthGatewayProvider>
     </QueryClientProvider>

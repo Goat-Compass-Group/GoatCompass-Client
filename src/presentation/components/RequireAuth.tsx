@@ -12,11 +12,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     if (guest) window.location.assign(loginUrl());
   }, [guest]);
 
-  if (me.isError) {
-    return <div className="page-container page-block"><ErrorState error={me.error} onRetry={() => me.refetch()} compact /></div>;
-  }
-  if (!me.data) {
-    return <DetailSkeleton label={guest ? 'Đang chuyển tới trang đăng nhập' : 'Đang tải tài khoản'} />;
-  }
+  if (me.isError) return <div className="container page"><ErrorState error={me.error} onRetry={() => me.refetch()} /></div>;
+  if (!me.data) return <DetailSkeleton label={guest ? 'Đang chuyển tới trang đăng nhập' : 'Đang tải tài khoản'} />;
   return children;
 }

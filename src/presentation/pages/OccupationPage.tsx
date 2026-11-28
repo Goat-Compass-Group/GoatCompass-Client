@@ -1,156 +1,155 @@
-import { Award, Briefcase, ExternalLink, ListChecks, ShieldAlert, Sparkles, Tags } from 'lucide-react';
+import { ArrowDown, Award, ExternalLink, ShieldAlert, Tags } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
-import { useOccupation, type OccupationCredential, type RequiredSkill } from '@/application/taxonomy';
+import { computeReadiness, useSelfLevels } from '@/application/assessment';
+import { ROADMAP_WEEKS, useOccupation, type OccupationCredential } from '@/application/taxonomy';
 import { Badge } from '@/presentation/components/Badge';
-import { LevelMeter } from '@/presentation/components/LevelMeter';
+import { Insight, SourceNote } from '@/presentation/components/Insight';
+import { ReadinessRing } from '@/presentation/components/Level';
 import { PageHeader } from '@/presentation/components/PageHeader';
 import { DetailSkeleton, ErrorState, NotFound, Section } from '@/presentation/components/PageState';
-import { AcquisitionBadge, KindBadge } from '@/presentation/components/SkillBadges';
-import { CREDENTIAL_KIND_LABEL, REQUIREMENT_LABEL, durationLabel } from '@/presentation/labels';
+import { SkillAssessList } from '@/presentation/components/SkillRow';
+import { CREDENTIAL_KIND_LABEL, LEVEL_LABEL, REQUIREMENT_LABEL, durationLabel } from '@/presentation/labels';
 
 export function OccupationPage() {
   const { code = '' } = useParams();
   const occupation = useOccupation(code);
+  const levels = useSelfLevels();
 
   if (occupation.isPending) return <DetailSkeleton label="Đang tải nghề" />;
-  if (occupation.isError) {
-    return <div className="page-container page-block"><ErrorState error={occupation.error} onRetry={() => occupation.refetch()} compact /></div>;
-  }
+  if (occupation.isError) return <div className="container page"><ErrorState error={occupation.error} onRetry={() => occupation.refetch()} /></div>;
   if (!occupation.data) return <NotFound title="Không tìm thấy nghề">Nghề này không tồn tại hoặc chưa được công bố.</NotFound>;
 
   const o = occupation.data;
-  const quick = [...o.essentialSkills, ...o.optionalSkills].filter((s) => s.acquisition === 'QUICK').length;
-  const total = o.essentialSkills.length + o.optionalSkills.length;
+  const readiness = computeReadiness(o.essentialSkills, levels);
+  const priorities = readiness.gaps.slice(0, 3);
 
   return (
-    <div className="page-container page-block">
+    <div className="container page max-lg:pb-28">
       <PageHeader
-        crumbs={[
-          { label: 'Trang chủ', to: '/' },
-          { label: o.jobFamily.nameVi, to: `/job-families/${o.jobFamily.code}` },
-          { label: o.nameVi },
-        ]}
+        crumbs={[{ label: 'Khám phá nghề', to: '/job-families' }, { label: o.jobFamily.nameVi, to: `/job-families/${o.jobFamily.code}` }, { label: o.nameVi }]}
         title={o.nameVi}
-        aside={<span className="t-caption text-body">{o.nameEn}</span>}
+        meta={
+          <>
+            <Badge>{o.jobFamily.nameVi}</Badge>
+            {o.regulated && <Badge tone="danger" icon={<ShieldAlert aria-hidden="true" />}>Cần giấy phép hành nghề</Badge>}
+            <span className="text-[14px] text-body">{o.nameEn}</span>
+          </>
+        }
         description={o.descriptionVi}
       />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div className="min-w-0">
           {o.regulated && (
-            <div role="note" className="mb-8 flex gap-3 rounded-[16px] bg-danger-soft p-5 text-[14px] text-danger">
+            <div role="note" className="mb-10 flex gap-3 rounded-[16px] bg-danger-soft p-5 text-[15px] text-danger">
               <ShieldAlert className="h-5 w-5 flex-none" aria-hidden="true" />
               <p className="m-0">
-                <strong>Nghề có hoạt động cần giấy phép hành nghề theo luật.</strong> Không có đường tắt: lộ trình học chỉ giúp chuẩn bị,
-                còn giấy phép phải thi và được cấp theo quy định.
+                <strong>Có hoạt động cần giấy phép hành nghề theo luật.</strong> Học giúp bạn chuẩn bị, còn giấy phép phải thi và được cấp
+                theo quy định, không có đường tắt.
               </p>
             </div>
           )}
 
-          <Section title="Kỹ năng thiết yếu" count={o.essentialSkills.length} icon={<ListChecks className="h-5 w-5 text-primary" aria-hidden="true" />}>
-            <SkillTable skills={o.essentialSkills} />
+          <Section
+            id="tu-danh-gia"
+            title="Kỹ năng thiết yếu"
+            count={o.essentialSkills.length}
+            description="Chọn mức hiện tại của bạn ở từng kỹ năng (0 = chưa biết). Đánh giá được lưu và dùng lại cho mọi nghề."
+          >
+            <SkillAssessList skills={o.essentialSkills} />
           </Section>
 
           {o.optionalSkills.length > 0 && (
-            <Section title="Kỹ năng cộng điểm" count={o.optionalSkills.length} icon={<Sparkles className="h-5 w-5 text-gold" aria-hidden="true" />}>
-              <SkillTable skills={o.optionalSkills} />
+            <Section title="Kỹ năng cộng điểm" count={o.optionalSkills.length} description="Không bắt buộc, nhưng giúp hồ sơ nổi bật hơn.">
+              <SkillAssessList skills={o.optionalSkills} />
             </Section>
           )}
 
           {o.credentials.length > 0 && (
-            <Section title="Chứng chỉ, bằng cấp" count={o.credentials.length} icon={<Award className="h-5 w-5 text-primary" aria-hidden="true" />}>
-              <ul className="goat-stagger m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,320px),1fr))] gap-4 p-0">
-                {o.credentials.map((c) => (
-                  <CredentialCard key={c.code} credential={c} />
-                ))}
+            <Section title="Chứng chỉ, bằng cấp" count={o.credentials.length}>
+              <ul className="c-stagger m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-4 p-0">
+                {o.credentials.map((c) => <CredentialCard key={c.code} credential={c} />)}
               </ul>
             </Section>
           )}
+
+          <p className="mt-10 mb-0"><SourceNote /></p>
         </div>
 
-        {/* Cột bên dính khi cuộn: tóm tắt nghề. */}
-        <aside className="grid gap-4 lg:sticky lg:top-[calc(var(--header-h)+24px)]" aria-label="Tóm tắt nghề">
-          <div className="card-featured p-6">
-            <span className="text-[12px] font-extrabold uppercase tracking-[.12em] text-accent-bright">Hồ sơ kỹ năng</span>
-            <dl className="mt-4 mb-0 grid grid-cols-2 gap-4">
-              <div>
-                <dt className="text-[13px] font-semibold text-white/70">Thiết yếu</dt>
-                <dd className="m-0 text-[34px] font-black leading-none tabular-nums">{o.essentialSkills.length}</dd>
-              </div>
-              <div>
-                <dt className="text-[13px] font-semibold text-white/70">Cộng điểm</dt>
-                <dd className="m-0 text-[34px] font-black leading-none tabular-nums">{o.optionalSkills.length}</dd>
-              </div>
-              <div className="col-span-2">
-                <dt className="text-[13px] font-semibold text-white/70">Học nhanh được</dt>
-                <dd className="m-0 mt-2">
-                  <span className="block h-2 overflow-hidden rounded-full bg-white/12" aria-hidden="true">
-                    <span className="block h-full rounded-full bg-accent-bright" style={{ width: `${total ? (quick / total) * 100 : 0}%` }} />
-                  </span>
-                  <span className="mt-1.5 block text-[14px] font-bold tabular-nums">{quick}/{total} kỹ năng vừa lộ trình 4 tuần</span>
-                </dd>
-              </div>
-            </dl>
+        <aside className="grid gap-4 lg:sticky lg:top-[calc(var(--header-h)+24px)]" aria-label="Mức sẵn sàng và bước tiếp theo">
+          <div className="card card-pad">
+            <p className="t-overline m-0">Mức sẵn sàng của bạn</p>
+            <div className="mt-4 flex items-center gap-5">
+              <ReadinessRing percent={readiness.percent} />
+              <dl className="m-0 grid gap-2 text-[14px]">
+                <div>
+                  <dt className="text-body">Đã đánh giá</dt>
+                  <dd className="m-0 t-num text-[18px] text-ink">{readiness.assessed}/{readiness.total}</dd>
+                </div>
+                <div>
+                  <dt className="text-body">Đã đạt yêu cầu</dt>
+                  <dd className="m-0 t-num text-[18px] text-ink">{readiness.met}</dd>
+                </div>
+              </dl>
+            </div>
+            <p className="mt-4 mb-0 text-[13px] text-body">Tính trên kỹ năng thiết yếu; kỹ năng chưa đánh giá tính là chưa biết.</p>
           </div>
 
-          <div className="card card-pad">
-            <h2 className="t-heading-sm m-0 flex items-center gap-2 text-ink">
-              <Briefcase className="h-[18px] w-[18px] text-primary" aria-hidden="true" /> Lĩnh vực
-            </h2>
-            <Link to={`/job-families/${o.jobFamily.code}`} className="btn btn-ghost mt-1 -ml-2">
-              {o.jobFamily.nameVi}
-            </Link>
-            {o.aliases.length > 0 && (
+          <div id="buoc-tiep-theo" className="scroll-mt-24">
+          <Insight title="Bước tiếp theo">
+            {readiness.assessed === 0 ? (
+              <p className="m-0">Chọn mức của bạn ở từng kỹ năng bên trái để thấy mình đang thiếu gì so với nghề này.</p>
+            ) : priorities.length === 0 ? (
+              <p className="m-0">
+                {readiness.assessed < readiness.total
+                  ? 'Các kỹ năng bạn đã đánh giá đều đạt yêu cầu. Đánh giá nốt phần còn lại để có bức tranh đầy đủ.'
+                  : 'Bạn đã đạt mức nghề cần ở mọi kỹ năng thiết yếu. Xem thêm kỹ năng cộng điểm và chứng chỉ để nổi bật hơn.'}
+              </p>
+            ) : (
               <>
-                <h2 className="t-heading-sm mt-4 mb-3 flex items-center gap-2 text-ink">
-                  <Tags className="h-[18px] w-[18px] text-primary" aria-hidden="true" /> Còn được gọi là
-                </h2>
-                <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-                  {o.aliases.map((alias) => (
-                    <li key={alias}><Badge>{alias}</Badge></li>
+                <p className="m-0">Nên học trước (ưu tiên kỹ năng học nhanh):</p>
+                <ol className="mt-2 mb-0 grid gap-1.5 pl-5">
+                  {priorities.map((g) => (
+                    <li key={g.code}>
+                      <Link to={`/skills/${g.code}`} className="font-semibold text-ink underline decoration-north decoration-2 underline-offset-4 hover:text-primary">
+                        {g.nameVi}
+                      </Link>
+                      <span className="text-[13px] text-body">
+                        {' '}· lên “{LEVEL_LABEL[g.required]}”{g.acquisition === 'QUICK' && g.weeksToWorking ? ` · ~${g.weeksToWorking} tuần` : ''}
+                      </span>
+                    </li>
                   ))}
-                </ul>
+                </ol>
+                <p className="mt-3 mb-0 text-[13px] text-body">Lộ trình {ROADMAP_WEEKS} tuần tự lên kế hoạch cho các kỹ năng này: sắp ra mắt.</p>
               </>
             )}
+          </Insight>
           </div>
+
+          {o.aliases.length > 0 && (
+            <div className="card card-pad">
+              <h2 className="t-heading-sm m-0 mb-3 flex items-center gap-2 text-ink">
+                <Tags className="h-[18px] w-[18px] text-primary" aria-hidden="true" /> Tin tuyển dụng còn gọi là
+              </h2>
+              <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+                {o.aliases.map((alias) => <li key={alias}><Badge>{alias}</Badge></li>)}
+              </ul>
+            </div>
+          )}
         </aside>
       </div>
-    </div>
-  );
-}
 
-function SkillTable({ skills }: { skills: RequiredSkill[] }) {
-  return (
-    <div className="card overflow-hidden">
-      <table className="table-goat">
-        <thead>
-          <tr>
-            <th scope="col">Kỹ năng</th>
-            <th scope="col" className="max-md:hidden">Loại</th>
-            <th scope="col" className="max-sm:hidden">Thời gian học</th>
-            <th scope="col">Mức cần</th>
-          </tr>
-        </thead>
-        <tbody>
-          {skills.map((s) => (
-            <tr key={s.code}>
-              <td>
-                <Link to={`/skills/${s.code}`} className="font-extrabold text-ink no-underline hover:text-primary">
-                  {s.nameVi}
-                </Link>
-                <div className="t-caption text-body">{s.nameEn}</div>
-                {/* Màn hẹp không có cột "Thời gian học": hiện badge ngay dưới tên */}
-                <div className="mt-1.5 sm:hidden">
-                  <AcquisitionBadge acquisition={s.acquisition} weeks={s.weeksToWorking} />
-                </div>
-              </td>
-              <td className="max-md:hidden"><KindBadge kind={s.kind} /></td>
-              <td className="max-sm:hidden"><AcquisitionBadge acquisition={s.acquisition} weeks={s.weeksToWorking} /></td>
-              <td><LevelMeter level={s.level} /></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* Màn hẹp: cột bên nằm cuối trang, nên tóm tắt mức sẵn sàng dính ở đáy để thấy ngay khi chọn mức. */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur lg:hidden" role="status" aria-live="polite">
+        <div className="mx-auto flex max-w-[640px] items-center gap-3">
+          <ReadinessRing percent={readiness.percent} size={52} />
+          <span className="min-w-0 flex-1 text-[14px] leading-snug">
+            <strong className="block text-ink">{readiness.percent}% sẵn sàng</strong>
+            <span className="text-body">Đã đánh giá {readiness.assessed}/{readiness.total} · đạt {readiness.met}</span>
+          </span>
+          <a href="#buoc-tiep-theo" className="btn btn-secondary px-3">Gợi ý <ArrowDown aria-hidden="true" /></a>
+        </div>
+      </div>
     </div>
   );
 }
@@ -158,21 +157,21 @@ function SkillTable({ skills }: { skills: RequiredSkill[] }) {
 function CredentialCard({ credential: c }: { credential: OccupationCredential }) {
   const tone = c.requirement === 'LEGALLY_REQUIRED' ? 'danger' : c.requirement === 'COMMON' ? 'primary' : 'neutral';
   return (
-    <li className="card card-pad flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-center gap-2">
+    <li className="card card-pad flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-1.5">
         <Badge tone={tone}>{REQUIREMENT_LABEL[c.requirement]}</Badge>
-        <Badge tone={c.kind === 'LICENSE' ? 'danger' : 'neutral'}>{CREDENTIAL_KIND_LABEL[c.kind]}</Badge>
+        <Badge tone={c.kind === 'LICENSE' ? 'danger' : 'neutral'} icon={<Award aria-hidden="true" />}>{CREDENTIAL_KIND_LABEL[c.kind]}</Badge>
       </div>
-      <h3 className="t-heading-sm mt-2 mb-0 text-ink">{c.nameVi}</h3>
-      {c.nameEn !== c.nameVi && <p className="t-caption m-0 text-body">{c.nameEn}</p>}
-      <dl className="mt-2 mb-0 grid gap-1 text-[14px]">
+      <h3 className="t-heading-sm m-0 text-ink">{c.nameVi}</h3>
+      {c.nameEn !== c.nameVi && <p className="m-0 text-[14px] text-body">{c.nameEn}</p>}
+      <dl className="m-0 grid gap-1 text-[14px]">
         {c.issuer && <Row label="Đơn vị cấp" value={c.issuer} />}
-        {c.prepWeeks && <Row label="Thời gian chuẩn bị" value={durationLabel(c.prepWeeks)} />}
+        {c.prepWeeks && <Row label="Chuẩn bị" value={durationLabel(c.prepWeeks)} />}
         {c.validityMonths && <Row label="Hiệu lực" value={`${c.validityMonths} tháng`} />}
       </dl>
-      {c.noteVi && <p className="mt-1 mb-0 text-[14px] text-body">{c.noteVi}</p>}
+      {c.noteVi && <p className="m-0 text-[14px] text-body">{c.noteVi}</p>}
       {c.url && (
-        <a href={c.url} target="_blank" rel="noopener noreferrer" className="btn btn-ghost mt-auto -ml-2 self-start">
+        <a href={c.url} target="_blank" rel="noopener noreferrer" className="btn btn-ghost mt-auto -ml-2.5 self-start">
           Trang chính thức <ExternalLink aria-hidden="true" />
         </a>
       )}
@@ -184,7 +183,7 @@ function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex gap-2">
       <dt className="text-body">{label}:</dt>
-      <dd className="m-0 font-bold text-ink">{value}</dd>
+      <dd className="m-0 font-semibold text-ink">{value}</dd>
     </div>
   );
 }

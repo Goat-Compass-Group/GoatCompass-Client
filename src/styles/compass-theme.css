@@ -1,0 +1,176 @@
+/* =================================================================================================
+   Compass Design: token sáng/tối của GoatCompass (docs/COMPASS-DESIGN.md §3–§4).
+   Giống hệt ở goatcompass-client và goatcompass-auth. Theme nằm trên <html data-theme="light|dark">, đặt trước lần vẽ
+   đầu bởi script trong index.html (cookie `goatcompass-theme`), theme.ts giữ đồng bộ.
+   ================================================================================================= */
+
+/* Be Vietnam Pro: font duy nhất của hệ thống (tiêu đề, giao diện, nội dung, số). */
+@font-face { font-family: 'Be Vietnam Pro'; font-weight: 400; font-display: swap; src: url('/fonts/BeVietnamPro-Regular.woff2') format('woff2'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-weight: 600; font-display: swap; src: url('/fonts/BeVietnamPro-SemiBold.woff2') format('woff2'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-weight: 700; font-display: swap; src: url('/fonts/BeVietnamPro-Bold.woff2') format('woff2'); }
+
+:root {
+  color-scheme: light;
+  --ff-ui: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Bề mặt: giấy ấm */
+  --paper: #f6f5f1;
+  --surface: #ffffff;
+  --surface-subtle: #faf9f6;
+  --surface-strong: #efede6;
+  --scrim: rgb(15 30 53 / 50%);
+
+  /* Chữ */
+  --ink: #13213a;
+  --ink-2: #33415a;
+  --body: #59637a;
+  --muted: #9aa1ae;
+
+  /* Đường kẻ */
+  --line: #e4e1d8;
+  --line-strong: #d2cec2;
+
+  /* Hành động, tiến độ */
+  --primary: #007a55;
+  --primary-hover: #005f43;
+  --primary-strong: #004d38;
+  --primary-fill: #007a55;
+  --primary-fill-hover: #005f43;
+  --primary-soft: #e6f4ee;
+  --on-primary: #ffffff;
+  --focus-ring: #13a879;
+
+  /* Kim bắc: gợi ý, bước tiếp theo */
+  --north: #e3b43c;
+  --north-ink: #7a5300;
+  --north-soft: #fbf2da;
+
+  /* Vùng nổi bật */
+  --night: #0f1e35;
+  --night-2: #182b47;
+
+  /* Thang 4 mức */
+  --level-1: #cde8db;
+  --level-2: #7fcba8;
+  --level-3: #2e9c72;
+  --level-4: #0b6b4c;
+
+  /* Trạng thái (chữ / nền nhạt) */
+  --success: #18794e;
+  --success-soft: #eaf7f0;
+  --warning: #a15c07;
+  --warning-soft: #fff7e7;
+  --danger: #be123c;
+  --danger-soft: #fff1f3;
+  --info: #315f7d;
+  --info-soft: #edf5fa;
+
+  /* Chiều sâu */
+  --shadow-xs: 0 1px 2px rgb(19 33 58 / 5%), 0 1px 1px rgb(19 33 58 / 3%);
+  --shadow-md: 0 10px 28px rgb(19 33 58 / 9%);
+  --shadow-lg: 0 24px 60px rgb(19 33 58 / 16%);
+
+  /* Bố cục */
+  --page-max: 1200px;
+  --page-gutter: clamp(16px, 3vw, 32px);
+  --header-h: 64px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --paper: #0d131b;
+  --surface: #141c27;
+  --surface-subtle: #18212d;
+  --surface-strong: #1f2a38;
+  --scrim: rgb(0 0 0 / 60%);
+
+  --ink: #e8edf3;
+  --ink-2: #c3cdd9;
+  --body: #9eabbb;
+  --muted: #6b7888;
+
+  --line: #263243;
+  --line-strong: #334257;
+
+  --primary: #3ccb98;
+  --primary-hover: #6edbb3;
+  --primary-strong: #8ee6c4;
+  --primary-fill: #0e8a61;
+  --primary-fill-hover: #0b7653;
+  --primary-soft: #12302a;
+  --focus-ring: #3ccb98;
+
+  --north: #f0c75e;
+  --north-ink: #f0c75e;
+  --north-soft: #2e2612;
+
+  --night: #0a111c;
+  --night-2: #13203a;
+
+  --level-1: #1d4537;
+  --level-2: #24775a;
+  --level-3: #34b083;
+  --level-4: #7fe0bb;
+
+  --success: #4ade9a;
+  --success-soft: #0f2c20;
+  --warning: #f5b54a;
+  --warning-soft: #33250c;
+  --danger: #fb7a8e;
+  --danger-soft: #3a1520;
+  --info: #7fb9e0;
+  --info-soft: #122838;
+
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 40%);
+  --shadow-md: 0 10px 28px rgb(0 0 0 / 45%);
+  --shadow-lg: 0 24px 60px rgb(0 0 0 / 55%);
+}
+
+/* ---- Nền tảng -------------------------------------------------------------------------------------- */
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--ff-ui);
+  font-size: 16px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--north-soft);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
+}
+
+/* ---- Đổi theme: vòng tròn lan ra từ nút ------------------------------------------------------------ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+:root[data-theme-switching] *:not(.theme-toggle__icon),
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

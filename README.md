@@ -30,13 +30,18 @@ Giá trị được nhúng lúc build: đổi `.env` thì chạy lại `npm run 
 
 | Đường dẫn | Nội dung |
 |---|---|
-| `/` | Giới thiệu, tìm kỹ năng, danh sách lĩnh vực, cách đọc thang mức độ |
+| `/` | Hỏi "Bạn muốn làm nghề gì?", nghề phổ biến, xem trước mức sẵn sàng, ba bước, khám phá nghề, cam kết AI, thang 4 mức |
+| `/job-families` | Khám phá nghề theo lĩnh vực |
 | `/job-families/:code` | Các nghề của một lĩnh vực |
-| `/occupations/:code` | Kỹ năng thiết yếu / tuỳ chọn kèm mức cần, chứng chỉ, cảnh báo nghề cần giấy phép |
-| `/skills?q=&kind=` | Tìm kỹ năng (không phân biệt dấu), lọc theo loại |
-| `/skills/:code` | Chi tiết kỹ năng: thời gian học, alias, quan hệ, nghề cần, chứng chỉ chứng minh |
+| `/occupations/:code` | **Tự đánh giá**: chọn mức của bạn ở từng kỹ năng → mức sẵn sàng, kỹ năng nên học trước; chứng chỉ, cảnh báo giấy phép |
+| `/skills?q=&kind=&quick=1&mine=1` | Từ điển kỹ năng (không phân biệt dấu), lọc theo loại, học nhanh, đã tự đánh giá |
+| `/skills/:code` | Mức của bạn, nghề cần, đường học (học trước → mở đường cho), cách JD/CV thường gọi |
+| `/account` | Hồ sơ kỹ năng đã tự đánh giá, thông tin tài khoản, đổi mật khẩu (cần đăng nhập) |
 
-| `/account` | Thông tin tài khoản, đổi mật khẩu (cần đăng nhập) |
+Ctrl/⌘ K hoặc `/` mở bảng tìm nhanh nghề, kỹ năng, trang.
+
+Tự đánh giá lưu trong localStorage (`goatcompass.selfLevels`, theo mã kỹ năng) qua port `SelfAssessmentStore`;
+khi backend có module profile chỉ cần thay adapter `infrastructure/assessment`.
 
 Lĩnh vực DRAFT và nghề thuộc lĩnh vực đó không hiện (backend trả 404).
 
@@ -66,5 +71,6 @@ src/
 
 ## Giao diện
 
-Màu primary giống GoatSports (`#007A55`, đậm `#004D38`, nhạt `#E8F7F1`) cộng vàng kim `#C9A227` của logo,
-khai báo trong `src/index.css` (`@theme`). Logo: `public/goatcompass-*.svg`, bản gốc ở `design/logo/`.
+Compass Design: hệ thống thiết kế riêng của GoatCompass, xem `docs/COMPASS-DESIGN.md` ở thư mục gốc.
+Token và thành phần nằm trong `src/styles/compass-*.css` (giống hệt ở `goatcompass-auth`); font duy nhất Be Vietnam Pro
+tự host trong `public/fonts/`. Logo: `public/goatcompass-mark.png`, bản gốc ở `design/logo/`.
