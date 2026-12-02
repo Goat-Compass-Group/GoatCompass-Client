@@ -1,4 +1,5 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
+import { Ban } from 'lucide-react';
 import { PROFICIENCY_LEVELS, type ProficiencyLevel } from '@/application/taxonomy';
 import { SELF_LEVELS, type SelfLevel } from '@/application/assessment';
 import { LEVEL_DESCRIPTION, LEVEL_LABEL, SELF_LEVEL_LABEL } from '@/presentation/labels';
@@ -8,7 +9,7 @@ import { LEVEL_DESCRIPTION, LEVEL_LABEL, SELF_LEVEL_LABEL } from '@/presentation
  */
 export function LevelTrack({ level, you, showLabel = true }: { level: ProficiencyLevel; you?: SelfLevel; showLabel?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-2.5 whitespace-nowrap" title={`Cần mức ${level}: ${LEVEL_DESCRIPTION[level]}`}>
+    <span className="inline-flex items-center gap-2.5 whitespace-nowrap" title={`Nghề cần “${LEVEL_LABEL[level]}”: ${LEVEL_DESCRIPTION[level]}`}>
       <span className="level-track" aria-hidden="true">
         {PROFICIENCY_LEVELS.map((l) => (
           <span key={l} className={`${l <= level ? `on-${l}` : ''} ${you !== undefined && you > 0 && l === you ? 'you' : ''}`} />
@@ -16,7 +17,7 @@ export function LevelTrack({ level, you, showLabel = true }: { level: Proficienc
       </span>
       {showLabel && <span className="t-caption text-body max-sm:hidden">{LEVEL_LABEL[level]}</span>}
       <span className="sr-only">
-        Cần mức {level}: {LEVEL_LABEL[level]}
+        Nghề cần: {LEVEL_LABEL[level]}
         {you !== undefined && `. Bạn: ${SELF_LEVEL_LABEL[you]}`}
       </span>
     </span>
@@ -24,7 +25,8 @@ export function LevelTrack({ level, you, showLabel = true }: { level: Proficienc
 }
 
 /**
- * Chọn mức của bạn 0–4 (radiogroup). Mức đạt yêu cầu của nghề tô xanh; bấm lại mức đang chọn để xoá.
+ * Chọn mức của bạn (radiogroup): nút "Chưa biết" rồi 4 ô tô màu theo thang, tô tới mức đã chọn; tên mức hiện bên
+ * phải, xanh khi đã đạt mức nghề cần. Rê chuột để xem trước; bấm lại mức đang chọn để bỏ.
  */
 export function SelfLevelPicker({ value, required, onChange, label }: {
   value: SelfLevel | undefined;
@@ -33,6 +35,10 @@ export function SelfLevelPicker({ value, required, onChange, label }: {
   label: string;
 }) {
   const id = useId();
+  const [preview, setPreview] = useState<SelfLevel | null>(null);
+  const shown = preview ?? value;
+  const met = required !== undefined && value !== undefined && value >= required;
+
   const move = (delta: number) => {
     const next = Math.min(4, Math.max(0, (value ?? 0) + delta)) as SelfLevel;
     onChange(next);
@@ -41,9 +47,10 @@ export function SelfLevelPicker({ value, required, onChange, label }: {
 
   return (
     <span
-      className="seg"
+      className="level-picker"
       role="radiogroup"
       aria-label={label}
+      onPointerLeave={() => setPreview(null)}
       onKeyDown={(e) => {
         if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); move(1); }
         if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); move(-1); }
@@ -51,6 +58,7 @@ export function SelfLevelPicker({ value, required, onChange, label }: {
     >
       {SELF_LEVELS.map((l) => {
         const checked = value === l;
+        const filled = l > 0 && shown !== undefined && l <= shown;
         return (
           <button
             key={l}
@@ -59,15 +67,19 @@ export function SelfLevelPicker({ value, required, onChange, label }: {
             role="radio"
             aria-checked={checked}
             tabIndex={checked || (value === undefined && l === 0) ? 0 : -1}
-            title={SELF_LEVEL_LABEL[l]}
-            className={required !== undefined && l >= required ? 'meets' : ''}
-            onClick={() => onChange(checked ? null : l)}
+            title={l === 0 ? SELF_LEVEL_LABEL[0] : `${LEVEL_LABEL[l]}: ${LEVEL_DESCRIPTION[l]}${l === required ? ' (nghề cần)' : ''}`}
+            className={l === 0 ? 'lp-none' : `lp-step ${filled ? `on-${l}` : ''}`}
+            onPointerEnter={(e) => { if (e.pointerType === 'mouse') setPreview(l); }}
+            onClick={() => { setPreview(null); onChange(checked ? null : l); }}
           >
-            {l === 0 ? '–' : l}
+            {l === 0 ? <Ban aria-hidden="true" /> : <span className="lp-bar" aria-hidden="true" />}
             <span className="sr-only">{SELF_LEVEL_LABEL[l]}</span>
           </button>
         );
       })}
+      <span className={`lp-label ${preview === null && value !== undefined ? (met ? 'is-met' : 'is-set') : ''}`} aria-hidden="true">
+        {shown === undefined ? 'Chưa đánh giá' : SELF_LEVEL_LABEL[shown]}
+      </span>
     </span>
   );
 }

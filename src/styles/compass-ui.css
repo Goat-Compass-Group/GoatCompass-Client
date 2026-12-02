@@ -361,35 +361,54 @@
     box-shadow: 0 0 0 2px var(--surface);
   }
 
-  .seg {
-    display: inline-grid;
-    grid-auto-flow: column;
-    gap: 2px;
-    padding: 3px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--surface-subtle);
-  }
+  /* Chọn mức của bạn: nút "Chưa biết" + 4 ô tô màu theo thang, nhãn mức bên phải */
+  .level-picker { display: inline-flex; align-items: center; gap: 2px; }
 
-  .seg button {
-    min-width: 36px;
-    height: 34px;
-    padding: 0 8px;
+  .level-picker button {
+    display: grid;
+    place-items: center;
+    height: 40px;
+    padding: 0;
     border: 0;
-    border-radius: 9px;
+    border-radius: 10px;
     background: transparent;
-    color: var(--body);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
+    color: var(--muted);
     cursor: pointer;
     transition: background-color var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease);
   }
 
-  .seg button:hover { background: var(--surface); color: var(--ink); }
-  .seg button[aria-checked='true'] { background: var(--ink); color: var(--surface); }
-  .seg button.meets[aria-checked='true'] { background: var(--primary-fill); color: #fff; }
+  .level-picker .lp-none { width: 36px; margin-right: 4px; }
+  .level-picker .lp-none svg { width: 18px; height: 18px; }
+  .level-picker .lp-none:hover { background: var(--surface-subtle); color: var(--ink); }
+  .level-picker .lp-none[aria-checked='true'] { background: var(--surface-strong); color: var(--ink); }
+
+  .level-picker .lp-step { width: 32px; }
+  .level-picker .lp-step:hover { background: var(--surface-subtle); }
+
+  .level-picker .lp-bar {
+    width: 28px;
+    height: 14px;
+    border-radius: 5px;
+    background: var(--surface-strong);
+    transition: background-color var(--motion-fast) var(--ease);
+  }
+
+  .level-picker .on-1 .lp-bar { background: var(--level-1); }
+  .level-picker .on-2 .lp-bar { background: var(--level-2); }
+  .level-picker .on-3 .lp-bar { background: var(--level-3); }
+  .level-picker .on-4 .lp-bar { background: var(--level-4); }
+
+  .level-picker .lp-label {
+    min-width: 7.5em;
+    margin-left: 8px;
+    color: var(--body);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .level-picker .lp-label.is-set { color: var(--ink); }
+  .level-picker .lp-label.is-met { color: var(--primary); }
 
   /* ---- Skeleton, trạng thái ------------------------------------------------------------------------- */
   .skeleton {

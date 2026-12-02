@@ -6,7 +6,7 @@ import { LevelTrack, SelfLevelPicker } from '@/presentation/components/Level';
 import { AcquisitionBadge, KindBadge } from '@/presentation/components/SkillBadges';
 
 /**
- * Một kỹ năng của nghề: tên, loại, thời gian học, mức nghề cần (thang) và mức của bạn (chọn 0–4).
+ * Một kỹ năng của nghề: tên, loại, thời gian học, mức nghề cần (thang) và mức của bạn (chọn trên thang).
  * Đạt yêu cầu thì có dấu tích xanh. Màn hẹp xếp hai tầng.
  */
 export function SkillAssessRow({ skill }: { skill: RequiredSkill }) {
@@ -48,7 +48,7 @@ export function SkillAssessList({ skills }: { skills: readonly RequiredSkill[] }
       <div className="hidden grid-cols-[minmax(0,1fr)_auto_auto] gap-6 border-b border-line bg-surface-subtle px-5 py-2.5 text-[13px] font-semibold text-body md:grid">
         <span>Kỹ năng</span>
         <span className="w-[160px]">Nghề cần</span>
-        <span className="w-[212px]">Mức của bạn (0–4)</span>
+        <span className="w-[268px]">Mức của bạn</span>
       </div>
       <ul className="c-stagger m-0 list-none p-0">
         {skills.map((s) => (

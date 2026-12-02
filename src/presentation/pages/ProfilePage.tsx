@@ -21,7 +21,7 @@ import { SearchBox } from '@/presentation/components/SearchBox';
 import { SyncBadge, SyncCard } from '@/presentation/components/SyncStatus';
 import { FormAlert } from '@/presentation/components/form/FormControls';
 import { loginUrl } from '@/presentation/auth-links';
-import { LEVEL_LABEL, SELF_LEVEL_LABEL, SKILL_KIND_LABEL, normalizeText } from '@/presentation/labels';
+import { LEVEL_LABEL, SKILL_KIND_LABEL, normalizeText } from '@/presentation/labels';
 
 /**
  * Hồ sơ của bạn: nghề mục tiêu (cần đăng nhập) + mức hiện tại ở từng kỹ năng (khách lưu trên trình duyệt,
@@ -260,7 +260,7 @@ function SkillsSection() {
       id="ho-so-ky-nang"
       title="Kỹ năng của bạn"
       count={rows.length}
-      description="Đánh giá mỗi kỹ năng một lần, dùng cho mọi nghề. – là chưa biết, 1–4 theo thang chung; bấm lại mức đang chọn để bỏ."
+      description="Đánh giá mỗi kỹ năng một lần, dùng cho mọi nghề. Chọn ô theo thang Cơ bản → Chuyên gia; bấm lại mức đang chọn để bỏ."
       action={
         rows.length > 0 &&
         (confirming ? (
@@ -294,10 +294,7 @@ function SkillsSection() {
         <ul className="card c-stagger m-0 mt-4 list-none overflow-hidden p-0" aria-label="Kỹ năng đã đánh giá">
           {rows.map((r) => (
             <li key={r.code} className="flex min-h-[64px] flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3 last:border-b-0">
-              <span className="min-w-0">
-                <Link to={`/skills/${r.code}`} className="block truncate text-[16px] font-semibold text-ink no-underline hover:text-primary">{r.name}</Link>
-                <span className="text-[13px] text-body">{SELF_LEVEL_LABEL[r.level]}</span>
-              </span>
+              <Link to={`/skills/${r.code}`} className="min-w-0 truncate text-[16px] font-semibold text-ink no-underline hover:text-primary">{r.name}</Link>
               <SelfLevelPicker value={r.level} label={`Mức của bạn: ${r.name}`} onChange={(l) => setLevel(r.code, l)} />
             </li>
           ))}

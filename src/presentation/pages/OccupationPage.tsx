@@ -55,7 +55,7 @@ export function OccupationPage() {
             id="tu-danh-gia"
             title="Kỹ năng thiết yếu"
             count={o.essentialSkills.length}
-            description="Chọn mức hiện tại của bạn ở từng kỹ năng (0 = chưa biết). Đánh giá được lưu và dùng lại cho mọi nghề."
+            description="Chọn mức hiện tại của bạn ở từng kỹ năng trên thang Cơ bản → Chuyên gia. Đánh giá được lưu và dùng lại cho mọi nghề."
           >
             <SkillAssessList skills={o.essentialSkills} />
           </Section>

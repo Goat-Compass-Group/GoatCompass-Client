@@ -8,7 +8,7 @@ import { LevelTrack, SelfLevelPicker } from '@/presentation/components/Level';
 import { PageHeader } from '@/presentation/components/PageHeader';
 import { DetailSkeleton, EmptyState, ErrorState, NotFound, Section } from '@/presentation/components/PageState';
 import { AcquisitionBadge, KindBadge } from '@/presentation/components/SkillBadges';
-import { CREDENTIAL_KIND_LABEL, LEVEL_DESCRIPTION, LEVEL_LABEL, SELF_LEVEL_LABEL, durationLabel } from '@/presentation/labels';
+import { CREDENTIAL_KIND_LABEL, LEVEL_DESCRIPTION, LEVEL_LABEL, durationLabel } from '@/presentation/labels';
 
 const LEVEL_DOT = { 1: 'bg-level-1', 2: 'bg-level-2', 3: 'bg-level-3', 4: 'bg-level-4' } as const;
 
@@ -57,15 +57,12 @@ export function SkillPage() {
 
           <Section title="Mức của bạn" description="Tự chọn theo thang chung; dùng để tính khoảng cách với mọi nghề cần kỹ năng này.">
             <div className="card card-pad">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <SelfLevelPicker value={you} label={`Mức của bạn: ${s.nameVi}`} onChange={(l) => setLevel(s.code, l)} />
-                <span className="text-[15px] font-semibold text-ink">{you === undefined ? 'Chưa đánh giá' : SELF_LEVEL_LABEL[you]}</span>
-              </div>
+              <SelfLevelPicker value={you} label={`Mức của bạn: ${s.nameVi}`} onChange={(l) => setLevel(s.code, l)} />
               <ol className="mt-5 mb-0 grid list-none gap-2 p-0 sm:grid-cols-2">
                 {PROFICIENCY_LEVELS.map((l) => (
                   <li key={l} className={`rounded-[12px] border px-4 py-3 ${you === l ? 'border-primary bg-primary-soft' : 'border-line'}`}>
                     <span className="flex items-center gap-2 text-[14px] font-bold text-ink">
-                      <span className={`h-2.5 w-2.5 rounded-full ${LEVEL_DOT[l]}`} aria-hidden="true" /> {l}. {LEVEL_LABEL[l]}
+                      <span className={`h-2.5 w-2.5 rounded-full ${LEVEL_DOT[l]}`} aria-hidden="true" /> {LEVEL_LABEL[l]}
                     </span>
                     <span className="mt-0.5 block text-[14px] text-body">{LEVEL_DESCRIPTION[l]}</span>
                   </li>
