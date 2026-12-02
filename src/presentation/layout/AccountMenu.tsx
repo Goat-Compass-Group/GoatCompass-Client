@@ -1,4 +1,4 @@
-import { ChartNoAxesColumn, KeyRound, LogOut } from 'lucide-react';
+import { ChartNoAxesColumn, KeyRound, LogOut, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCurrentUser, useLogout } from '@/application/auth';
@@ -61,8 +61,11 @@ function UserDropdown({ fullName, email }: { fullName: string; email: string }) 
             <p className="m-0 truncate text-[15px] font-bold text-ink">{fullName}</p>
             <p className="m-0 truncate text-[13px] text-body">{email}</p>
           </div>
+          <Link to="/profile" role="menuitem" onClick={() => setOpen(false)} className="account-menu__item">
+            <ChartNoAxesColumn aria-hidden="true" /> Hồ sơ của tôi
+          </Link>
           <Link to="/account" role="menuitem" onClick={() => setOpen(false)} className="account-menu__item">
-            <ChartNoAxesColumn aria-hidden="true" /> Hồ sơ kỹ năng
+            <UserRound aria-hidden="true" /> Tài khoản
           </Link>
           <Link to="/account#doi-mat-khau" role="menuitem" onClick={() => setOpen(false)} className="account-menu__item">
             <KeyRound aria-hidden="true" /> Đổi mật khẩu

@@ -36,12 +36,20 @@ Giá trị được nhúng lúc build: đổi `.env` thì chạy lại `npm run 
 | `/occupations/:code` | **Tự đánh giá**: chọn mức của bạn ở từng kỹ năng → mức sẵn sàng, kỹ năng nên học trước; chứng chỉ, cảnh báo giấy phép |
 | `/skills?q=&kind=&quick=1&mine=1` | Từ điển kỹ năng (không phân biệt dấu), lọc theo loại, học nhanh, đã tự đánh giá |
 | `/skills/:code` | Mức của bạn, nghề cần, đường học (học trước → mở đường cho), cách JD/CV thường gọi |
-| `/account` | Hồ sơ kỹ năng đã tự đánh giá, thông tin tài khoản, đổi mật khẩu (cần đăng nhập) |
+| `/profile` | **Hồ sơ của tôi**: nghề mục tiêu (tối đa 3, cần đăng nhập) kèm mức sẵn sàng, thêm/sửa mức kỹ năng, bước tiếp theo |
+| `/account` | Thông tin tài khoản, tóm tắt hồ sơ, đổi mật khẩu (cần đăng nhập) |
 
 Ctrl/⌘ K hoặc `/` mở bảng tìm nhanh nghề, kỹ năng, trang.
 
-Tự đánh giá lưu trong localStorage (`goatcompass.selfLevels`, theo mã kỹ năng) qua port `SelfAssessmentStore`;
-khi backend có module profile chỉ cần thay adapter `infrastructure/assessment`.
+Tự đánh giá đi qua port `SelfAssessmentStore`, hiện thực bởi `SyncedSelfAssessmentStore` (application/assessment):
+
+- Khách: lưu trong localStorage (`goatcompass.selfLevels`, dạng `{ mã: { level, at } }`; bản cũ chỉ có số vẫn đọc được).
+- Đăng nhập: gộp localStorage lên `/api/v1/profile/skills/merge` (cùng kỹ năng thì giữ mức đánh giá **mới nhất**), xoá
+  khỏi trình duyệt, sau đó đọc/ghi server. Thay đổi hiện ngay, ghi lên server theo thứ tự; ghi lỗi thì trả mức cũ.
+- Đăng xuất: không còn thấy hồ sơ của tài khoản trên máy.
+
+Nghề mục tiêu chỉ lưu trên tài khoản (`/api/v1/profile/targets`), đọc qua `useCareerTargets` (application/profile).
+Nút "Đặt làm nghề mục tiêu" ở trang nghề; trang chủ hiện mục tiêu chính thay cho nghề phổ biến.
 
 Lĩnh vực DRAFT và nghề thuộc lĩnh vực đó không hiện (backend trả 404).
 

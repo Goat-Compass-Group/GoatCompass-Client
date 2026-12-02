@@ -13,6 +13,7 @@ import './layout.css';
 const NAV = [
   { to: '/job-families', label: 'Khám phá nghề' },
   { to: '/skills', label: 'Kỹ năng' },
+  { to: '/profile', label: 'Hồ sơ của tôi' },
 ];
 
 export function AppLayout() {
@@ -103,7 +104,6 @@ function SiteHeader() {
               {NAV.map((item) => (
                 <NavLink key={item.to} to={item.to} className="drawer__link">{item.label}</NavLink>
               ))}
-              <NavLink to="/account" className="drawer__link">Hồ sơ kỹ năng</NavLink>
             </nav>
           </>,
           document.body,
@@ -130,7 +130,7 @@ function SiteFooter() {
             <ul>
               <li><Link to="/job-families">Nghề theo lĩnh vực</Link></li>
               <li><Link to="/skills">Từ điển kỹ năng</Link></li>
-              <li><Link to="/account">Hồ sơ kỹ năng của bạn</Link></li>
+              <li><Link to="/profile">Hồ sơ của bạn</Link></li>
             </ul>
           </nav>
           <nav aria-label="Tài khoản">

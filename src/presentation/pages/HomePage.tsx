@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useCurrentUser } from '@/application/auth';
 import { computeReadiness, useSelfLevels, type SelfLevels } from '@/application/assessment';
+import { useCareerTargets } from '@/application/profile';
 import { PROFICIENCY_LEVELS, ROADMAP_WEEKS, useJobFamilies, useOccupation, useOccupationIndex, useSkillSearch } from '@/application/taxonomy';
 import { Badge } from '@/presentation/components/Badge';
 import { useCommandPalette } from '@/presentation/components/CommandPalette';
@@ -20,7 +21,9 @@ export function HomePage() {
   const palette = useCommandPalette();
   const me = useCurrentUser();
   const occupations = useOccupationIndex();
+  const targets = useCareerTargets();
   const popular = occupations.data.slice(0, 5);
+  const mainTarget = targets.data?.[0];
 
   return (
     <>
@@ -73,7 +76,7 @@ export function HomePage() {
             </p>
           </div>
 
-          <ReadinessPreview code={occupations.data[0]?.code} />
+          <ReadinessPreview code={mainTarget ?? occupations.data[0]?.code} isTarget={!!mainTarget} />
         </div>
       </section>
 
@@ -87,7 +90,7 @@ export function HomePage() {
           <ContourBackdrop className="absolute inset-0 -z-10 h-full w-full text-white opacity-[.06]" />
           <h2 className="m-0 text-[clamp(28px,3.6vw,40px)] font-bold tracking-[-0.03em] leading-tight">Bắt đầu từ nghề bạn muốn làm</h2>
           <p className="mx-auto mt-3 mb-0 max-w-[52ch] text-[17px] text-white/75">
-            Tự đánh giá vài kỹ năng là thấy ngay mình còn cách nghề đó bao xa. Tài khoản giúp lưu hồ sơ khi lộ trình ra mắt.
+            Tự đánh giá vài kỹ năng là thấy ngay mình còn cách nghề đó bao xa. Tạo tài khoản để lưu hồ sơ trên mọi thiết bị và chọn nghề mục tiêu.
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <Link to="/job-families" className="btn btn-light btn-lg">Khám phá nghề <ArrowRight aria-hidden="true" /></Link>
@@ -99,8 +102,11 @@ export function HomePage() {
   );
 }
 
-/** Thẻ xem trước: nghề thật, kỹ năng thật; mức là của bạn nếu đã đánh giá, không thì là ví dụ (có nhãn). */
-function ReadinessPreview({ code }: { code?: string }) {
+/**
+ * Thẻ xem trước: nghề thật, kỹ năng thật. Đã chọn nghề mục tiêu thì hiện mục tiêu chính với mức thật của bạn; chưa thì
+ * là nghề phổ biến, mức của bạn nếu đã đánh giá, không thì là ví dụ (có nhãn).
+ */
+function ReadinessPreview({ code, isTarget = false }: { code?: string; isTarget?: boolean }) {
   const occupation = useOccupation(code ?? '');
   const levels = useSelfLevels();
   const data = code ? occupation.data : undefined;
@@ -108,12 +114,12 @@ function ReadinessPreview({ code }: { code?: string }) {
   const view = useMemo(() => {
     if (!data) return null;
     const skills = data.essentialSkills.slice(0, 5);
-    const mine = skills.some((s) => levels[s.code] !== undefined);
+    const mine = isTarget || skills.some((s) => levels[s.code] !== undefined);
     const used: SelfLevels = mine
       ? levels
       : Object.fromEntries(skills.map((s, i) => [s.code, EXAMPLE_LEVELS[i % EXAMPLE_LEVELS.length]]));
     return { skills, mine, used, readiness: computeReadiness(skills, used) };
-  }, [data, levels]);
+  }, [data, levels, isTarget]);
 
   if (!view || !data) {
     return <div className="skeleton h-[420px] rounded-[28px]" aria-hidden="true" />;
@@ -124,7 +130,7 @@ function ReadinessPreview({ code }: { code?: string }) {
     <div className="card relative overflow-hidden rounded-[28px] p-6 shadow-c-lg sm:p-7">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="t-overline m-0">{view.mine ? 'Mức sẵn sàng của bạn' : 'Ví dụ mức sẵn sàng'}</p>
+          <p className="t-overline m-0">{isTarget ? 'Mục tiêu chính của bạn' : view.mine ? 'Mức sẵn sàng của bạn' : 'Ví dụ mức sẵn sàng'}</p>
           <Link to={`/occupations/${data.code}`} className="mt-1 block text-[24px] font-bold tracking-[-0.03em] leading-tight text-ink no-underline hover:text-primary">
             {data.nameVi}
           </Link>

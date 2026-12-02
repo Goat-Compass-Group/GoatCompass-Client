@@ -1,14 +1,12 @@
-import { KeyRound, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import { ArrowRight, KeyRound } from 'lucide-react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { errorMessage, isStrongPassword, useChangePassword, useCurrentUser, type ChangePasswordInput, type User } from '@/application/auth';
-import { useClearSelfLevels, useSelfLevels, useSetSelfLevel } from '@/application/assessment';
-import { useSkillSearch } from '@/application/taxonomy';
-import { SelfLevelPicker } from '@/presentation/components/Level';
+import { useSelfAssessmentSync, useSelfLevels } from '@/application/assessment';
+import { MAX_TARGETS, useCareerTargets } from '@/application/profile';
 import { PageHeader } from '@/presentation/components/PageHeader';
-import { EmptyState, Section } from '@/presentation/components/PageState';
+import { Section } from '@/presentation/components/PageState';
 import { FormAlert, PasswordField, PasswordStrength, SubmitButton } from '@/presentation/components/form/FormControls';
-import { SELF_LEVEL_LABEL } from '@/presentation/labels';
 
 const ROLE_LABEL: Record<User['role'], string> = { USER: 'Người dùng', ADMIN: 'Quản trị viên' };
 
@@ -18,7 +16,7 @@ function formatDate(value: string | null): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
-/** Tài khoản + hồ sơ kỹ năng tự đánh giá (đã bọc RequireAuth ở router nên luôn có người dùng). */
+/** Thông tin tài khoản, lối vào hồ sơ, đổi mật khẩu (đã bọc RequireAuth ở router nên luôn có người dùng). */
 export function AccountPage() {
   const { data: user } = useCurrentUser();
   const { hash } = useLocation();
@@ -33,11 +31,11 @@ export function AccountPage() {
   return (
     <div className="container page">
       <PageHeader crumbs={[{ label: 'Trang chủ', to: '/' }, { label: 'Tài khoản' }]} title={`Chào ${user.fullName.trim().split(/\s+/).pop()}`}
-        description="Hồ sơ kỹ năng bạn đã tự đánh giá và thông tin tài khoản." />
+        description="Thông tin tài khoản và bảo mật. Hồ sơ nghề nghiệp nằm ở trang Hồ sơ của tôi." />
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div className="min-w-0">
-          <SkillProfile />
+          <ProfileSummary />
           <ChangePasswordSection />
         </div>
 
@@ -65,58 +63,30 @@ function Info({ label, value }: { label: string; value: string }) {
   );
 }
 
-function SkillProfile() {
+/** Tóm tắt hồ sơ; chi tiết (nghề mục tiêu, kỹ năng) ở trang /profile. */
+function ProfileSummary() {
   const levels = useSelfLevels();
-  const setLevel = useSetSelfLevel();
-  const clear = useClearSelfLevels();
-  const skills = useSkillSearch('');
-  const [confirming, setConfirming] = useState(false);
-
-  const rows = useMemo(() => {
-    const names = new Map((skills.data ?? []).map((s) => [s.code, s.nameVi]));
-    return Object.entries(levels)
-      .map(([code, level]) => ({ code, level, name: names.get(code) ?? code }))
-      .sort((a, b) => b.level - a.level || a.name.localeCompare(b.name, 'vi'));
-  }, [levels, skills.data]);
+  const { status } = useSelfAssessmentSync();
+  const targets = useCareerTargets();
+  const loading = status === 'loading' || targets.isPending;
+  const skillCount = Object.keys(levels).length;
+  const targetCount = targets.data?.length ?? 0;
 
   return (
-    <Section
-      id="ho-so-ky-nang"
-      title="Hồ sơ kỹ năng"
-      count={rows.length}
-      description="Lưu trên trình duyệt này. Khi lộ trình ra mắt, hồ sơ sẽ đồng bộ vào tài khoản."
-      action={
-        rows.length > 0 &&
-        (confirming ? (
-          <span className="flex items-center gap-2">
-            <span className="text-[14px] text-body">Xoá toàn bộ đánh giá?</span>
-            <button type="button" className="btn btn-secondary" onClick={() => setConfirming(false)}>Huỷ</button>
-            <button type="button" className="btn bg-danger text-white" onClick={() => { clear(); setConfirming(false); }}>Xoá</button>
-          </span>
-        ) : (
-          <button type="button" className="btn btn-ghost text-danger hover:bg-danger-soft" onClick={() => setConfirming(true)}>
-            <Trash2 aria-hidden="true" /> Xoá đánh giá
-          </button>
-        ))
-      }
-    >
-      {rows.length === 0 ? (
-        <EmptyState title="Bạn chưa tự đánh giá kỹ năng nào" action={<Link to="/job-families" className="btn btn-primary">Chọn một nghề để bắt đầu</Link>}>
-          Mở một nghề, chọn mức của bạn ở từng kỹ năng; mọi đánh giá sẽ gom về đây.
-        </EmptyState>
-      ) : (
-        <ul className="card c-stagger m-0 list-none overflow-hidden p-0">
-          {rows.map((r) => (
-            <li key={r.code} className="flex min-h-[64px] flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3 last:border-b-0">
-              <span className="min-w-0">
-                <Link to={`/skills/${r.code}`} className="block truncate text-[16px] font-semibold text-ink no-underline hover:text-primary">{r.name}</Link>
-                <span className="text-[13px] text-body">{SELF_LEVEL_LABEL[r.level]}</span>
-              </span>
-              <SelfLevelPicker value={r.level} label={`Mức của bạn: ${r.name}`} onChange={(l) => setLevel(r.code, l)} />
-            </li>
-          ))}
-        </ul>
-      )}
+    <Section id="ho-so" title="Hồ sơ nghề nghiệp" description="Nghề mục tiêu và mức kỹ năng của bạn, lưu trong tài khoản.">
+      <Link to="/profile" className="card card-link card-pad flex items-center justify-between gap-4 no-underline">
+        <span className="min-w-0 flex-1">
+          {loading ? (
+            <span className="skeleton block h-6 w-64 max-w-full rounded-[8px]" aria-label="Đang tải hồ sơ" />
+          ) : (
+          <strong className="block text-[17px] text-ink">
+            <span className="t-num">{skillCount}</span> kỹ năng đã đánh giá · <span className="t-num">{targetCount}</span>/{MAX_TARGETS} nghề mục tiêu
+          </strong>
+          )}
+          <span className="text-[14px] text-body">Xem mức sẵn sàng và bước tiếp theo</span>
+        </span>
+        <ArrowRight className="h-5 w-5 flex-none text-primary" aria-hidden="true" />
+      </Link>
     </Section>
   );
 }

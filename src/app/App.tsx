@@ -1,10 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router-dom';
-import { SelfAssessmentProvider } from '@/application/assessment';
+import { SelfAssessmentProvider, SyncedSelfAssessmentStore } from '@/application/assessment';
 import { AuthGatewayProvider } from '@/application/auth';
+import { ProfileGatewayProvider } from '@/application/profile';
 import { TaxonomyGatewayProvider } from '@/application/taxonomy';
 import { LocalSelfAssessmentStore } from '@/infrastructure/assessment/local-self-assessment.store';
 import { HttpAuthGateway } from '@/infrastructure/auth/http-auth.gateway';
+import { HttpProfileGateway } from '@/infrastructure/profile/http-profile.gateway';
 import { HttpTaxonomyGateway } from '@/infrastructure/taxonomy/http-taxonomy.gateway';
 import { router } from '@/app/router';
 
@@ -21,16 +23,20 @@ const queryClient = new QueryClient({
 
 const taxonomyGateway = new HttpTaxonomyGateway();
 const authGateway = new HttpAuthGateway();
-const selfAssessmentStore = new LocalSelfAssessmentStore();
+const profileGateway = new HttpProfileGateway();
+/** Khách: lưu trên trình duyệt; đăng nhập: gộp lên tài khoản rồi lưu ở server. */
+const selfAssessmentStore = new SyncedSelfAssessmentStore(new LocalSelfAssessmentStore(), profileGateway);
 
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthGatewayProvider gateway={authGateway}>
         <TaxonomyGatewayProvider gateway={taxonomyGateway}>
-          <SelfAssessmentProvider store={selfAssessmentStore}>
-            <RouterProvider router={router} />
-          </SelfAssessmentProvider>
+          <ProfileGatewayProvider gateway={profileGateway}>
+            <SelfAssessmentProvider store={selfAssessmentStore}>
+              <RouterProvider router={router} />
+            </SelfAssessmentProvider>
+          </ProfileGatewayProvider>
         </TaxonomyGatewayProvider>
       </AuthGatewayProvider>
     </QueryClientProvider>

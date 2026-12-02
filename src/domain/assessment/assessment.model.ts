@@ -67,3 +67,16 @@ export function computeReadiness(skills: readonly RequiredSkill[], levels: SelfL
 
   return { percent: need ? Math.round((have / need) * 100) : 0, assessed, total: skills.length, met, gaps };
 }
+
+/** Một đánh giá kèm thời điểm (ISO 8601; null = dữ liệu cũ không rõ lúc nào), dùng khi gộp lên tài khoản. */
+export interface AssessmentEntry {
+  skillCode: string;
+  level: SelfLevel;
+  assessedAt: string | null;
+}
+
+/**
+ * Nơi đang lưu tự đánh giá: `browser` (khách, chỉ máy này), `loading` (đang tải/gộp hồ sơ tài khoản),
+ * `saving` (đang ghi), `saved` (đã lưu vào tài khoản), `error` (lần ghi/tải gần nhất lỗi).
+ */
+export type AssessmentSyncStatus = 'browser' | 'loading' | 'saving' | 'saved' | 'error';

@@ -8,6 +8,7 @@ import { ReadinessRing } from '@/presentation/components/Level';
 import { PageHeader } from '@/presentation/components/PageHeader';
 import { DetailSkeleton, ErrorState, NotFound, Section } from '@/presentation/components/PageState';
 import { SkillAssessList } from '@/presentation/components/SkillRow';
+import { TargetToggle } from '@/presentation/components/TargetToggle';
 import { CREDENTIAL_KIND_LABEL, LEVEL_LABEL, REQUIREMENT_LABEL, durationLabel } from '@/presentation/labels';
 
 export function OccupationPage() {
@@ -93,6 +94,9 @@ export function OccupationPage() {
               </dl>
             </div>
             <p className="mt-4 mb-0 text-[13px] text-body">Tính trên kỹ năng thiết yếu; kỹ năng chưa đánh giá tính là chưa biết.</p>
+            <div className="mt-5 border-t border-line pt-5">
+              <TargetToggle occupationCode={o.code} />
+            </div>
           </div>
 
           <div id="buoc-tiep-theo" className="scroll-mt-24">
