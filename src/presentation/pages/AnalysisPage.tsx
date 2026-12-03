@@ -107,7 +107,7 @@ export function AnalysisPage() {
             <div className="mt-8">
               <p className="mt-0 mb-4 inline-flex items-center gap-2 text-[15px] text-body" role="status">
                 <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
-                AI đang đọc JD và đối chiếu từ điển, thường mất 15–40 giây…
+                AI đang đọc JD và đối chiếu từ điển, có thể mất tới nửa phút…
               </p>
               <RowsSkeleton count={5} label="Đang phân tích JD" />
             </div>
@@ -311,7 +311,7 @@ function Result({ result, request, fetching, onChangeOccupation, excluded, onExc
         <p className="mt-10 mb-0">
           <SourceNote>
             {result.ai === 'USED'
-              ? 'Nguồn: AI (Claude) đọc JD bạn dán, đối chiếu Từ điển kỹ năng GoatCompass; mỗi mục kèm câu trích từ JD'
+              ? 'Nguồn: AI đọc JD bạn dán, đối chiếu Từ điển kỹ năng GoatCompass; mỗi mục kèm câu trích từ JD'
               : 'Nguồn: Từ điển kỹ năng GoatCompass, trích từ chính JD bạn dán'}
           </SourceNote>
         </p>
