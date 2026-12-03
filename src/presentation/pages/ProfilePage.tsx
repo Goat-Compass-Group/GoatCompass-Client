@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, Plus, Target, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { candidateSkillNames } from '@/application/analysis';
 import { computeReadiness, useClearSelfLevels, useSelfLevels, useSetSelfLevel, type SelfLevel, type SelfLevels } from '@/application/assessment';
 import { errorMessage } from '@/application/auth';
 import {
@@ -250,8 +251,15 @@ function SkillsSection() {
 
   const rows = useMemo(() => {
     const names = new Map((skills.data ?? []).map((s) => [s.code, s.nameVi]));
+    const remembered = candidateSkillNames();
     return Object.entries(levels)
-      .map(([code, level]) => ({ code, level, name: names.get(code) ?? code }))
+      .map(([code, level]) => ({
+        code,
+        level,
+        name: names.get(code) ?? remembered[code] ?? code,
+        // Chưa có trong từ điển công khai: kỹ năng tự thêm từ JD, chưa kiểm duyệt (chưa có trang riêng)
+        candidate: skills.data !== undefined && !names.has(code),
+      }))
       .sort((a, b) => b.level - a.level || a.name.localeCompare(b.name, 'vi'));
   }, [levels, skills.data]);
 
@@ -294,7 +302,14 @@ function SkillsSection() {
         <ul className="card c-stagger m-0 mt-4 list-none overflow-hidden p-0" aria-label="Kỹ năng đã đánh giá">
           {rows.map((r) => (
             <li key={r.code} className="flex min-h-[64px] flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3 last:border-b-0">
-              <Link to={`/skills/${r.code}`} className="min-w-0 truncate text-[16px] font-semibold text-ink no-underline hover:text-primary">{r.name}</Link>
+              {r.candidate ? (
+                <span className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span className="truncate text-[16px] font-semibold text-ink">{r.name}</span>
+                  <span title="Kỹ năng GoatCompass thêm từ JD bạn phân tích, chưa được kiểm duyệt"><Badge tone="north">Mới · chưa kiểm duyệt</Badge></span>
+                </span>
+              ) : (
+                <Link to={`/skills/${r.code}`} className="min-w-0 truncate text-[16px] font-semibold text-ink no-underline hover:text-primary">{r.name}</Link>
+              )}
               <SelfLevelPicker value={r.level} label={`Mức của bạn: ${r.name}`} onChange={(l) => setLevel(r.code, l)} />
             </li>
           ))}

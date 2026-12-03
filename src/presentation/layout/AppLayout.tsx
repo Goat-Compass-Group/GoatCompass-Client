@@ -119,8 +119,8 @@ function SiteFooter() {
           <section className="site-footer__brand" aria-label="GoatCompass">
             <Logo />
             <p className="mt-4 mb-0 max-w-md text-[15px] text-body">
-              Trợ lý nghề nghiệp cho mọi ngành: biết nghề cần gì, mình đang ở đâu, và học gì trước. Mọi kỹ năng lấy từ từ điển
-              đã chuẩn hoá, không bịa.
+              Trợ lý nghề nghiệp cho mọi ngành: biết nghề cần gì, mình đang ở đâu, và học gì trước. Kỹ năng lấy từ từ điển đã
+              chuẩn hoá; yêu cầu đọc từ JD luôn kèm câu trích, không bịa.
             </p>
           </section>
           <nav aria-label="Khám phá">
@@ -128,6 +128,7 @@ function SiteFooter() {
             <ul>
               <li><Link to="/job-families">Nghề theo lĩnh vực</Link></li>
               <li><Link to="/skills">Từ điển kỹ năng</Link></li>
+              <li><Link to="/analysis">Phân tích JD</Link></li>
               <li><Link to="/profile">Hồ sơ của bạn</Link></li>
             </ul>
           </nav>

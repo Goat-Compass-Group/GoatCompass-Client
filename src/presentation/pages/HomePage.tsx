@@ -47,7 +47,7 @@ export function HomePage() {
             </h1>
             <p className="t-lead mt-6 mb-0 max-w-[58ch]">
               GoatCompass đối chiếu kỹ năng của bạn với từng nghề trên một thang 4 mức, chỉ ra khoảng cách và kỹ năng nên học trước.
-              Không đoán mò: mọi kỹ năng lấy từ từ điển đã chuẩn hoá.
+              Không đoán mò: kỹ năng lấy từ từ điển đã chuẩn hoá, và mọi yêu cầu đọc từ JD đều kèm câu trích làm bằng chứng.
             </p>
 
             <button
@@ -248,7 +248,7 @@ function Trust() {
   ].filter((s) => s.value === undefined || s.value > 0);
 
   const promises = [
-    { icon: BookOpenCheck, title: 'Không bịa kỹ năng', text: 'AI chỉ ánh xạ chữ trong JD vào từ điển đã chuẩn hoá theo ESCO / O*NET, không tự đặt ra kỹ năng mới.' },
+    { icon: BookOpenCheck, title: 'Không bịa kỹ năng', text: 'AI ưu tiên từ điển đã chuẩn hoá theo ESCO / O*NET. Mỗi yêu cầu đọc từ JD phải kèm câu trích nguyên văn; mục từ điển chưa có được ghi rõ “chưa kiểm duyệt”.' },
     { icon: Ruler, title: 'Thang đo minh bạch', text: 'Nghề ghi rõ cần mức nào, chứng chỉ ghi rõ chứng minh mức nào, trên cùng một thang 4 mức.' },
     { icon: ShieldCheck, title: 'Nguồn học đã kiểm duyệt', text: 'Lộ trình chỉ chọn tài liệu trong thư viện đã duyệt; nghề cần giấy phép được cảnh báo rõ.' },
   ];

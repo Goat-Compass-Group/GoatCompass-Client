@@ -1,10 +1,20 @@
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
-import { ArrowDown, FilePenLine, FileSearch, Loader2, Quote, RotateCcw, X } from 'lucide-react';
+import { ArrowDown, Award, FilePenLine, FileSearch, Loader2, LogIn, Quote, RotateCcw, Sparkles, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { JD_MAX_LENGTH, useJdAnalysis, type JdAnalysis, type JdAnalysisRequest, type JdSkill } from '@/application/analysis';
+import {
+  JD_MAX_LENGTH,
+  useJdAnalysis,
+  type CredentialKind,
+  type JdAnalysis,
+  type JdAnalysisRequest,
+  type JdCredential,
+  type JdSkill,
+} from '@/application/analysis';
 import { computeReadiness, useSelfLevels, useSetSelfLevel, type SelfLevels } from '@/application/assessment';
+import { useCurrentUser } from '@/application/auth';
 import { useCareerTargets } from '@/application/profile';
-import { ROADMAP_WEEKS, useJobFamilies, useOccupationIndex } from '@/application/taxonomy';
+import { ROADMAP_WEEKS, useOccupationIndex } from '@/application/taxonomy';
+import { loginUrl, registerUrl } from '@/presentation/auth-links';
 import { Badge } from '@/presentation/components/Badge';
 import { Insight, SourceNote } from '@/presentation/components/Insight';
 import { LevelTrack, ReadinessRing, SelfLevelPicker } from '@/presentation/components/Level';
@@ -45,8 +55,9 @@ Yêu cầu
 - Biết viết quảng cáo, ưu tiên ứng viên biết SEO.`;
 
 /**
- * Phân tích JD: dán mô tả công việc → kỹ năng JD cần (dò từ điển, có trích câu làm bằng chứng) → so với mức tự đánh
- * giá của bạn bằng cùng công thức mức sẵn sàng của trang nghề. Không lưu nội dung JD.
+ * Phân tích JD (cần đăng nhập): dán mô tả công việc → AI + từ điển rút ra nghề, kỹ năng, mức yêu cầu, bằng cấp/chứng
+ * chỉ, mỗi mục kèm câu trích từ JD → so với mức tự đánh giá của bạn bằng cùng công thức mức sẵn sàng của trang nghề.
+ * Không lưu nội dung JD.
  */
 export function AnalysisPage() {
   const initial = useMemo(readDraft, []);
@@ -54,7 +65,9 @@ export function AnalysisPage() {
   const [request, setRequest] = useState<JdAnalysisRequest | null>(initial.request);
   const [editing, setEditing] = useState(initial.request === null);
   const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
-  const analysis = useJdAnalysis(request);
+  const me = useCurrentUser();
+  const signedIn = Boolean(me.data);
+  const analysis = useJdAnalysis(signedIn ? request : null);
 
   useEffect(() => {
     try {
@@ -80,14 +93,24 @@ export function AnalysisPage() {
       <PageHeader
         crumbs={[{ label: 'Trang chủ', to: '/' }, { label: 'Phân tích JD' }]}
         title="Phân tích JD"
-        description="Dán mô tả công việc để xem JD cần những kỹ năng gì, ở mức nào, và bạn còn thiếu gì. Nội dung JD không được lưu."
+        description="Dán mô tả công việc để xem JD cần những kỹ năng gì, ở mức nào, và bạn còn thiếu gì. JD được gửi cho AI đọc rồi bỏ, không lưu lại."
       />
 
-      {request !== null && !editing ? (
+      {me.isPending ? (
+        <RowsSkeleton count={3} label="Đang tải" />
+      ) : request !== null && !editing ? (
         <>
           <JdSummary text={request.text} onEdit={() => setEditing(true)} onReset={() => { setText(''); setRequest(null); setEditing(true); }} />
-          {analysis.isPending ? (
-            <div className="mt-8"><RowsSkeleton count={5} label="Đang phân tích JD" /></div>
+          {!signedIn ? (
+            <div className="mt-8"><LoginPrompt /></div>
+          ) : analysis.isPending ? (
+            <div className="mt-8">
+              <p className="mt-0 mb-4 inline-flex items-center gap-2 text-[15px] text-body" role="status">
+                <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+                AI đang đọc JD và đối chiếu từ điển, thường mất 15–40 giây…
+              </p>
+              <RowsSkeleton count={5} label="Đang phân tích JD" />
+            </div>
           ) : analysis.isError ? (
             <div className="mt-8"><ErrorState error={analysis.error} onRetry={() => analysis.refetch()} /></div>
           ) : result && (
@@ -99,12 +122,14 @@ export function AnalysisPage() {
               excluded={excluded}
               onExclude={(code) => setExcluded((prev) => new Set(prev).add(code))}
               onRestore={() => setExcluded(new Set())}
+              onRetry={() => analysis.refetch()}
             />
           )}
         </>
       ) : (
         <JdInput
           text={text}
+          signedIn={signedIn}
           onChange={setText}
           onSubmit={submit}
           onCancel={request ? () => { setText(request.text); setEditing(false); } : undefined}
@@ -116,8 +141,9 @@ export function AnalysisPage() {
 
 /* ───────────── Nhập JD ───────────── */
 
-function JdInput({ text, onChange, onSubmit, onCancel }: {
+function JdInput({ text, signedIn, onChange, onSubmit, onCancel }: {
   text: string;
+  signedIn: boolean;
   onChange: (text: string) => void;
   onSubmit: (text: string) => void;
   onCancel?: () => void;
@@ -153,38 +179,53 @@ function JdInput({ text, onChange, onSubmit, onCancel }: {
           {tooLong && <p className="field__error m-0">JD dài quá {JD_MAX_LENGTH.toLocaleString('vi-VN')} ký tự, hãy bỏ bớt phần giới thiệu công ty, phúc lợi.</p>}
         </div>
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <button type="submit" className="btn btn-primary" disabled={!text.trim() || tooLong}>
-            <FileSearch aria-hidden="true" /> Phân tích
-          </button>
+          {signedIn ? (
+            <button type="submit" className="btn btn-primary" disabled={!text.trim() || tooLong}>
+              <FileSearch aria-hidden="true" /> Phân tích
+            </button>
+          ) : (
+            <a href={loginUrl()} className="btn btn-primary"><LogIn aria-hidden="true" /> Đăng nhập để phân tích</a>
+          )}
           {onCancel && <button type="button" className="btn btn-secondary" onClick={onCancel}>Huỷ</button>}
           {!text.trim() && (
             <button type="button" className="btn btn-ghost" onClick={() => onChange(SAMPLE_JD)}>Dùng JD mẫu</button>
           )}
         </div>
+        {!signedIn && (
+          <p className="mt-4 mb-0 text-[14px] text-body">
+            Phân tích JD cần tài khoản (miễn phí) vì mỗi lượt có dùng AI. JD bạn dán vẫn được giữ lại sau khi đăng nhập.{' '}
+            <a href={registerUrl()} className="font-semibold text-primary">Tạo tài khoản</a>
+          </p>
+        )}
       </form>
 
       <aside className="grid gap-4" aria-label="Cách phân tích">
         <Insight title="Cách GoatCompass đọc JD">
           <ol className="m-0 grid gap-2 pl-5">
-            <li>Dò tên và các cách gọi của kỹ năng trong từ điển (gõ không dấu cũng nhận ra).</li>
-            <li>Chỉ nhận kỹ năng có trong từ điển, kèm câu trích trong JD để bạn kiểm tra.</li>
-            <li>Mức yêu cầu lấy theo nghề nhận ra từ tiêu đề JD; bạn đổi được nghề để so.</li>
+            <li>AI đọc JD, tìm nghề, kỹ năng, bằng cấp và chứng chỉ. Mỗi mục phải kèm câu trích nguyên văn từ JD, không trích được thì bỏ.</li>
+            <li>Đối chiếu với từ điển kỹ năng. Mục từ điển chưa có được thêm vào với nhãn “Mới · chưa kiểm duyệt”.</li>
+            <li>Mức yêu cầu đọc từ JD (“thành thạo”, số năm kinh nghiệm); JD không nói thì lấy theo nghề.</li>
           </ol>
         </Insight>
-        <FamiliesNote />
       </aside>
     </div>
   );
 }
 
-function FamiliesNote() {
-  const families = useJobFamilies();
-  if (!families.data?.length) return null;
+/** Khách dán JD xong (hoặc phiên hết hạn): mời đăng nhập, JD vẫn giữ trong phiên trình duyệt. */
+function LoginPrompt() {
   return (
-    <p className="m-0 px-1 text-[14px] text-body">
-      Từ điển hiện có lĩnh vực: <strong className="text-ink">{families.data.map((f) => f.nameVi).join(', ')}</strong>. JD ngoài các lĩnh
-      vực này sẽ nhận ra được ít kỹ năng.
-    </p>
+    <EmptyState
+      title="Đăng nhập để phân tích JD này"
+      action={
+        <span className="flex flex-wrap justify-center gap-2">
+          <a href={loginUrl()} className="btn btn-primary"><LogIn aria-hidden="true" /> Đăng nhập</a>
+          <a href={registerUrl()} className="btn btn-secondary">Tạo tài khoản</a>
+        </span>
+      }
+    >
+      Mỗi lượt phân tích có dùng AI nên cần tài khoản (miễn phí). JD bạn đã dán vẫn còn sau khi đăng nhập.
+    </EmptyState>
   );
 }
 
@@ -207,7 +248,7 @@ function JdSummary({ text, onEdit, onReset }: { text: string; onEdit: () => void
 
 /* ───────────── Kết quả ───────────── */
 
-function Result({ result, request, fetching, onChangeOccupation, excluded, onExclude, onRestore }: {
+function Result({ result, request, fetching, onChangeOccupation, excluded, onExclude, onRestore, onRetry }: {
   result: JdAnalysis;
   request: JdAnalysisRequest;
   fetching: boolean;
@@ -215,19 +256,22 @@ function Result({ result, request, fetching, onChangeOccupation, excluded, onExc
   excluded: ReadonlySet<string>;
   onExclude: (code: string) => void;
   onRestore: () => void;
+  onRetry: () => void;
 }) {
   const levels = useSelfLevels();
   const skills = result.skills.filter((s) => !excluded.has(s.code));
   const readiness = computeReadiness(skills, levels);
+  const candidates = new Set(result.skills.filter((s) => s.candidate).map((s) => s.code));
 
   if (result.skills.length === 0) {
     return (
-      <div className="mt-8">
+      <div className="mt-8 grid gap-4">
+        <AiNotice ai={result.ai} onRetry={onRetry} />
         <EmptyState title="Chưa nhận ra kỹ năng nào trong JD này">
-          Từ điển chỉ nhận những kỹ năng đã có, không đoán. JD có thể thuộc lĩnh vực chưa có trong từ điển, hoặc dùng cách gọi
-          chưa được thêm vào. Bước dùng AI để hiểu những câu này sẽ có sau.
+          {result.ai === 'USED'
+            ? 'JD này không nêu kỹ năng hay yêu cầu cụ thể nào mà AI trích được câu làm bằng chứng. Thử dán đủ phần “Yêu cầu” của tin tuyển dụng.'
+            : 'Từ điển chỉ nhận những kỹ năng đã có, không đoán. JD có thể thuộc lĩnh vực chưa có trong từ điển, hoặc dùng cách gọi chưa được thêm vào.'}
         </EmptyState>
-        <div className="mt-4"><FamiliesNote /></div>
       </div>
     );
   }
@@ -235,6 +279,7 @@ function Result({ result, request, fetching, onChangeOccupation, excluded, onExc
   return (
     <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
       <div className="min-w-0">
+        {result.ai !== 'USED' && <div className="mb-6"><AiNotice ai={result.ai} onRetry={onRetry} /></div>}
         <OccupationChooser result={result} request={request} fetching={fetching} onChange={onChangeOccupation} />
 
         <Section
@@ -261,7 +306,15 @@ function Result({ result, request, fetching, onChangeOccupation, excluded, onExc
           </div>
         </Section>
 
-        <p className="mt-10 mb-0"><SourceNote>Nguồn: Từ điển kỹ năng GoatCompass, trích từ chính JD bạn dán</SourceNote></p>
+        {result.credentials.length > 0 && <CredentialsSection credentials={result.credentials} />}
+
+        <p className="mt-10 mb-0">
+          <SourceNote>
+            {result.ai === 'USED'
+              ? 'Nguồn: AI (Claude) đọc JD bạn dán, đối chiếu Từ điển kỹ năng GoatCompass; mỗi mục kèm câu trích từ JD'
+              : 'Nguồn: Từ điển kỹ năng GoatCompass, trích từ chính JD bạn dán'}
+          </SourceNote>
+        </p>
       </div>
 
       <aside className="grid gap-4 lg:sticky lg:top-[calc(var(--header-h)+24px)]" aria-label="Độ khớp và bước tiếp theo">
@@ -284,7 +337,7 @@ function Result({ result, request, fetching, onChangeOccupation, excluded, onExc
         </div>
 
         <div id="buoc-tiep-theo" className="scroll-mt-24">
-          <NextStep skills={skills} levels={levels} readiness={readiness} occupation={result.occupation} />
+          <NextStep skills={skills} levels={levels} readiness={readiness} occupation={result.occupation} candidates={candidates} />
         </div>
       </aside>
 
@@ -357,14 +410,21 @@ function OccupationChooser({ result, request, fetching, onChange }: {
         )}
       </div>
       <p id={`${id}-occ-hint`} className="mt-3 mb-0 text-[14px] text-body">
+        {result.ai === 'USED' && 'Mức yêu cầu ưu tiên đọc từ chính JD. '}
         {chosen ? (
           <>
-            Kỹ năng có trong nghề <Link to={`/occupations/${chosen.code}`} className="font-semibold text-primary">{chosen.nameVi}</Link> lấy
-            mức nghề cần; kỹ năng khác lấy mức “{LEVEL_LABEL[2]}”.
+            {result.ai === 'USED' ? 'Kỹ năng JD không nói rõ mức thì lấy mức nghề ' : 'Kỹ năng có trong nghề '}
+            {chosen.candidate ? (
+              <strong className="font-semibold text-ink">{chosen.nameVi}</strong>
+            ) : (
+              <Link to={`/occupations/${chosen.code}`} className="font-semibold text-primary">{chosen.nameVi}</Link>
+            )}
+            {result.ai === 'USED' ? ' cần' : ' lấy mức nghề cần'}; còn lại lấy mức “{LEVEL_LABEL[2]}”.
+            {chosen.candidate && <> <CandidateBadge what="nghề" /></>}
             {chosen.evidence && <> Nhận ra từ: <q className="text-ink-2">{chosen.evidence}</q></>}
           </>
         ) : (
-          <>Không nhận ra nghề trong JD nên mọi kỹ năng lấy mức “{LEVEL_LABEL[2]}”. Chọn một nghề để so mức sát hơn.</>
+          <>Không nhận ra nghề trong JD nên kỹ năng không rõ mức lấy mức “{LEVEL_LABEL[2]}”. Chọn một nghề để so mức sát hơn.</>
         )}
       </p>
     </div>
@@ -380,15 +440,24 @@ function JdSkillRow({ skill, levels, onExclude }: { skill: JdSkill; levels: Self
     <li className="grid gap-3 border-b border-line px-5 py-4 last:border-b-0 md:grid-cols-[minmax(0,1fr)_auto_auto_auto] md:items-center md:gap-x-6 md:gap-y-2">
       <div className="min-w-0">
         <div className="flex items-start justify-between gap-2">
-          <Link to={`/skills/${skill.code}`} className="text-[16px] font-semibold text-ink no-underline hover:text-primary">
-            {skill.nameVi}
-          </Link>
+          {skill.candidate ? (
+            <span className="text-[16px] font-semibold text-ink">{skill.nameVi}</span>
+          ) : (
+            <Link to={`/skills/${skill.code}`} className="text-[16px] font-semibold text-ink no-underline hover:text-primary">
+              {skill.nameVi}
+            </Link>
+          )}
           <ExcludeButton name={skill.nameVi} onClick={onExclude} className="md:hidden" />
         </div>
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
           <KindBadge kind={skill.kind} />
-          {skill.essential && <Badge tone="primary">Thiết yếu của nghề</Badge>}
-          {skill.levelSource === 'DEFAULT' && <span title="Nghề dùng để so không có kỹ năng này, nên lấy mức mặc định"><Badge>Mức mặc định</Badge></span>}
+          {skill.candidate && <CandidateBadge what="kỹ năng" />}
+          {skill.levelSource === 'JD'
+            ? skill.essential
+              ? <Badge tone="primary">JD bắt buộc</Badge>
+              : <span title="JD ghi là ưu tiên / lợi thế"><Badge>Ưu tiên</Badge></span>
+            : skill.essential && <Badge tone="primary">Thiết yếu của nghề</Badge>}
+          {skill.levelSource === 'DEFAULT' && <span title="JD không nói rõ mức và nghề dùng để so không có kỹ năng này, nên lấy mức mặc định"><Badge>Mức mặc định</Badge></span>}
           {skill.ambiguous && <span title="Cách gọi trong JD khớp nhiều kỹ năng; bỏ kỹ năng này nếu không đúng"><Badge tone="warning">Có thể nhầm</Badge></span>}
         </div>
       </div>
@@ -422,11 +491,12 @@ function ExcludeButton({ name, onClick, className = '' }: { name: string; onClic
   );
 }
 
-function NextStep({ skills, levels, readiness, occupation }: {
+function NextStep({ skills, levels, readiness, occupation, candidates }: {
   skills: JdSkill[];
   levels: SelfLevels;
   readiness: ReturnType<typeof computeReadiness>;
   occupation: JdAnalysis['occupation'];
+  candidates: ReadonlySet<string>;
 }) {
   const unassessed = skills.filter((s) => levels[s.code] === undefined).length;
   const priorities = readiness.gaps.slice(0, 3);
@@ -445,9 +515,13 @@ function NextStep({ skills, levels, readiness, occupation }: {
           <ol className="mt-2 mb-0 grid gap-1.5 pl-5">
             {priorities.map((g) => (
               <li key={g.code}>
-                <Link to={`/skills/${g.code}`} className="font-semibold text-ink underline decoration-north decoration-2 underline-offset-4 hover:text-primary">
-                  {g.nameVi}
-                </Link>
+                {candidates.has(g.code) ? (
+                  <strong className="font-semibold text-ink">{g.nameVi}</strong>
+                ) : (
+                  <Link to={`/skills/${g.code}`} className="font-semibold text-ink underline decoration-north decoration-2 underline-offset-4 hover:text-primary">
+                    {g.nameVi}
+                  </Link>
+                )}
                 <span className="text-[13px] text-body">
                   {' '}· lên “{LEVEL_LABEL[g.required]}”{g.acquisition === 'QUICK' && g.weeksToWorking ? ` · ~${g.weeksToWorking} tuần` : ''}
                 </span>
@@ -460,9 +534,70 @@ function NextStep({ skills, levels, readiness, occupation }: {
       {unassessed === 0 && priorities.length === 0 && (
         <p className="m-0">
           Bạn đã đạt mức JD cần ở mọi kỹ năng.{' '}
-          {occupation && <>Xem thêm kỹ năng cộng điểm của nghề <Link to={`/occupations/${occupation.code}`} className="font-semibold text-primary">{occupation.nameVi}</Link>.</>}
+          {occupation && !occupation.candidate && <>Xem thêm kỹ năng cộng điểm của nghề <Link to={`/occupations/${occupation.code}`} className="font-semibold text-primary">{occupation.nameVi}</Link>.</>}
         </p>
       )}
     </Insight>
+  );
+}
+
+/** Mục hệ thống vừa thêm từ JD, chưa được kiểm duyệt: chưa có trang riêng trong từ điển. */
+function CandidateBadge({ what }: { what: string }) {
+  return (
+    <span title={`GoatCompass vừa thêm ${what} này từ JD, chưa được kiểm duyệt. Bỏ khỏi kết quả nếu thấy không đúng.`}>
+      <Badge tone="north" icon={<Sparkles aria-hidden="true" />}>Mới · chưa kiểm duyệt</Badge>
+    </span>
+  );
+}
+
+/** Kết quả chỉ từ từ điển: nói rõ vì sao (chưa bật AI hoặc AI lỗi) để người dùng biết kết quả có thể thiếu. */
+function AiNotice({ ai, onRetry }: { ai: JdAnalysis['ai']; onRetry: () => void }) {
+  if (ai === 'USED') return null;
+  return (
+    <div className="card flex flex-wrap items-center gap-3 border-l-[3px] border-l-warning px-5 py-3 text-[14px] text-body" role="status">
+      <span className="min-w-0 flex-1">
+        {ai === 'FAILED'
+          ? 'AI tạm thời không phản hồi nên kết quả dưới đây chỉ từ từ điển kỹ năng, có thể thiếu kỹ năng.'
+          : 'Chưa bật AI nên chỉ dò được kỹ năng đã có trong từ điển; JD ngoài các lĩnh vực đã có sẽ nhận ra được ít kỹ năng.'}
+      </span>
+      {ai === 'FAILED' && <button type="button" className="btn btn-secondary" onClick={onRetry}><RotateCcw aria-hidden="true" /> Thử lại</button>}
+    </div>
+  );
+}
+
+const CREDENTIAL_KIND: Record<CredentialKind, string> = {
+  DEGREE: 'Bằng cấp',
+  CERTIFICATE: 'Chứng chỉ',
+  LICENSE: 'Giấy phép hành nghề',
+};
+
+function CredentialsSection({ credentials }: { credentials: JdCredential[] }) {
+  return (
+    <Section
+      id="bang-cap-jd"
+      title="Bằng cấp, chứng chỉ JD nhắc tới"
+      count={credentials.length}
+      description="Không tính vào độ khớp kỹ năng; tự kiểm tra xem bạn đã có chưa."
+    >
+      <ul className="card c-stagger m-0 list-none overflow-hidden p-0">
+        {credentials.map((c) => (
+          <li key={c.code} className="grid gap-1.5 border-b border-line px-5 py-4 last:border-b-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <Award className="h-5 w-5 flex-none text-primary" aria-hidden="true" />
+              <span className="text-[16px] font-semibold text-ink">{c.nameVi}</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge>{CREDENTIAL_KIND[c.kind]}</Badge>
+              {c.required ? <Badge tone="primary">JD bắt buộc</Badge> : <Badge>Ưu tiên</Badge>}
+              {c.candidate && <CandidateBadge what="mục" />}
+            </div>
+            <p className="m-0 flex gap-1.5 text-[14px] text-body">
+              <Quote className="mt-1 h-3.5 w-3.5 flex-none text-muted" aria-hidden="true" />
+              <span className="min-w-0"><span className="sr-only">Trong JD: </span>{c.evidence}</span>
+            </p>
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }
