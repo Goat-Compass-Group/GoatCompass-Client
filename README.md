@@ -36,6 +36,7 @@ Giá trị được nhúng lúc build: đổi `.env` thì chạy lại `npm run 
 | `/occupations/:code` | **Tự đánh giá**: chọn mức của bạn ở từng kỹ năng → mức sẵn sàng, kỹ năng nên học trước; chứng chỉ, cảnh báo giấy phép |
 | `/skills?q=&kind=&quick=1&mine=1` | Từ điển kỹ năng (không phân biệt dấu), lọc theo loại, học nhanh, đã tự đánh giá |
 | `/skills/:code` | Mức của bạn, nghề cần, đường học (học trước → mở đường cho), cách JD/CV thường gọi |
+| `/analysis` | **Phân tích JD**: dán tin tuyển dụng → kỹ năng JD cần (kèm câu trích), mức yêu cầu theo nghề nhận ra hoặc nghề bạn chọn, độ khớp với mức tự đánh giá, bỏ kỹ năng nhận nhầm. Không lưu JD; bản nháp giữ trong sessionStorage |
 | `/profile` | **Hồ sơ của tôi**: nghề mục tiêu (tối đa 3, cần đăng nhập) kèm mức sẵn sàng, thêm/sửa mức kỹ năng, bước tiếp theo |
 | `/account` | Thông tin tài khoản, tóm tắt hồ sơ, đổi mật khẩu (cần đăng nhập) |
 
@@ -47,6 +48,9 @@ Tự đánh giá đi qua port `SelfAssessmentStore`, hiện thực bởi `Synced
 - Đăng nhập: gộp localStorage lên `/api/v1/profile/skills/merge` (cùng kỹ năng thì giữ mức đánh giá **mới nhất**), xoá
   khỏi trình duyệt, sau đó đọc/ghi server. Thay đổi hiện ngay, ghi lên server theo thứ tự; ghi lỗi thì trả mức cũ.
 - Đăng xuất: không còn thấy hồ sơ của tài khoản trên máy.
+
+Phân tích JD đi qua port `AnalysisGateway` (`useJdAnalysis`, application/analysis). Độ khớp dùng lại `computeReadiness`
+nên khách cũng dùng được.
 
 Nghề mục tiêu chỉ lưu trên tài khoản (`/api/v1/profile/targets`), đọc qua `useCareerTargets` (application/profile).
 Nút "Đặt làm nghề mục tiêu" ở trang nghề; trang chủ hiện mục tiêu chính thay cho nghề phổ biến.
@@ -64,7 +68,7 @@ Bốn tầng, cùng quy ước phụ thuộc với frontend GoatSports:
 ```
 src/
 ├── domain/          # kiểu dữ liệu + quy tắc thuần, không phụ thuộc React/HTTP
-├── application/     # port TaxonomyGateway + hook truy vấn (TanStack Query); index.ts là hợp đồng cho presentation
+├── application/     # port (TaxonomyGateway, ProfileGateway, AnalysisGateway…) + hook truy vấn (TanStack Query); index.ts là hợp đồng cho presentation
 ├── infrastructure/  # api-client (bóc BaseResponse, ApiError), HttpTaxonomyGateway
 ├── presentation/    # layout, component, trang, nhãn tiếng Việt
 └── app/             # composition root: nối port ↔ adapter, router

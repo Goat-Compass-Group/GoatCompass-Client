@@ -62,6 +62,7 @@ const PAGES: Item[] = [
   { id: 'p-home', group: 'Trang', title: 'Trang chủ', hint: 'Bắt đầu', to: '/' },
   { id: 'p-families', group: 'Trang', title: 'Khám phá nghề theo lĩnh vực', hint: 'Lĩnh vực', to: '/job-families' },
   { id: 'p-skills', group: 'Trang', title: 'Từ điển kỹ năng', hint: 'Kỹ năng', to: '/skills' },
+  { id: 'p-analysis', group: 'Trang', title: 'Phân tích JD: dán tin tuyển dụng, xem mình thiếu gì', hint: 'JD', to: '/analysis' },
   { id: 'p-profile', group: 'Trang', title: 'Hồ sơ của tôi: nghề mục tiêu, kỹ năng', hint: 'Hồ sơ', to: '/profile' },
   { id: 'p-account', group: 'Trang', title: 'Tài khoản, đổi mật khẩu', hint: 'Tài khoản', to: '/account' },
 ];

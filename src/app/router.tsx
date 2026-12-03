@@ -9,6 +9,7 @@ import { SkillPage } from '@/presentation/pages/SkillPage';
 import { NotFoundPage } from '@/presentation/pages/NotFoundPage';
 import { AccountPage } from '@/presentation/pages/AccountPage';
 import { ProfilePage } from '@/presentation/pages/ProfilePage';
+import { AnalysisPage } from '@/presentation/pages/AnalysisPage';
 import { RequireAuth } from '@/presentation/components/RequireAuth';
 
 export const router = createBrowserRouter([
@@ -21,6 +22,7 @@ export const router = createBrowserRouter([
       { path: '/occupations/:code', element: <OccupationPage /> },
       { path: '/skills', element: <SkillsPage /> },
       { path: '/skills/:code', element: <SkillPage /> },
+      { path: '/analysis', element: <AnalysisPage /> },
       { path: '/profile', element: <ProfilePage /> },
       {
         path: '/account',

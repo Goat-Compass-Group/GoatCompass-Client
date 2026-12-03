@@ -13,6 +13,7 @@ import './layout.css';
 const NAV = [
   { to: '/job-families', label: 'Khám phá nghề' },
   { to: '/skills', label: 'Kỹ năng' },
+  { to: '/analysis', label: 'Phân tích JD' },
   { to: '/profile', label: 'Hồ sơ của tôi' },
 ];
 
@@ -68,9 +69,6 @@ function SiteHeader() {
           {NAV.map((item) => (
             <NavLink key={item.to} to={item.to} className="site-nav__link">{item.label}</NavLink>
           ))}
-          <span className="site-nav__link cursor-default text-body hover:bg-transparent hover:text-body" aria-disabled="true">
-            Lộ trình<span className="site-nav__soon">Sắp có</span>
-          </span>
         </nav>
 
         <div className="ml-auto flex items-center gap-2">

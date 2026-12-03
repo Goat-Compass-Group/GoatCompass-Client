@@ -84,8 +84,14 @@ export function SelfLevelPicker({ value, required, onChange, label }: {
   );
 }
 
-/** Vòng mức sẵn sàng (0–100%), nét chạy mượt khi giá trị đổi. */
-export function ReadinessRing({ percent, size = 120, onDark = false }: { percent: number; size?: number; onDark?: boolean }) {
+/** Vòng mức sẵn sàng / độ khớp (0–100%), nét chạy mượt khi giá trị đổi. */
+export function ReadinessRing({ percent, size = 120, onDark = false, caption = 'sẵn sàng' }: {
+  percent: number;
+  size?: number;
+  onDark?: boolean;
+  /** Chữ nhỏ dưới số %, chỉ hiện khi vòng đủ lớn. */
+  caption?: string;
+}) {
   const r = 44;
   const c = 2 * Math.PI * r;
   return (
@@ -110,7 +116,7 @@ export function ReadinessRing({ percent, size = 120, onDark = false }: { percent
           {percent}
           <span style={{ fontSize: size * 0.13 }}>%</span>
         </span>
-        {size >= 80 && <span className={`text-[12px] font-semibold ${onDark ? 'text-white/70' : 'text-body'}`}>sẵn sàng</span>}
+        {size >= 80 && <span className={`text-[12px] font-semibold ${onDark ? 'text-white/70' : 'text-body'}`}>{caption}</span>}
       </span>
     </span>
   );

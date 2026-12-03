@@ -69,11 +69,11 @@ export function HomePage() {
               {occupations.isPending && <span className="skeleton h-9 w-48 rounded-full" aria-hidden="true" />}
             </div>
 
-            <p className="mt-6 mb-0 flex flex-wrap items-center gap-2 text-[14px] text-body">
-              <FileSearch className="h-4 w-4 text-north-ink" aria-hidden="true" />
-              Dán mô tả công việc (JD) để AI tự đối chiếu
-              <Badge tone="north">Sắp ra mắt</Badge>
-            </p>
+            <Link to="/analysis" className="mt-6 inline-flex flex-wrap items-center gap-2 text-[15px] font-semibold text-ink no-underline hover:text-primary">
+              <FileSearch className="h-[18px] w-[18px] text-north-ink" aria-hidden="true" />
+              Hoặc dán một tin tuyển dụng (JD) để xem mình thiếu gì
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
           </div>
 
           <ReadinessPreview code={mainTarget ?? occupations.data[0]?.code} isTarget={!!mainTarget} />
